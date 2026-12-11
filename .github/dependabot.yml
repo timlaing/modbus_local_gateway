@@ -6,12 +6,6 @@ updates:
     schedule:
       interval: "daily"
 
-    groups:
-      homeassistant:
-        patterns:
-          - "homeassistant"
-          - "pytest-homeassistant"
-
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -22,3 +16,9 @@ updates:
     schedule:
       interval: "daily"
     versioning-strategy: increase-if-necessary
+
+    groups:
+      homeassistant:
+        patterns:
+          - "homeassistant"
+          - "pytest-homeassistant"
