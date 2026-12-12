@@ -803,7 +803,7 @@ class ModbusCoordinator(TimestampDataUpdateCoordinator):
         try:
             data = await self._update_device(entities=[ctx], whole_device=False)
         except UpdateFailed:
-            return None
+            return
         if data:
             if self.data is None:
                 self.data = {}
