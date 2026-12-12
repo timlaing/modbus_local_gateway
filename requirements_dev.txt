@@ -2,7 +2,7 @@
 aiousbwatcher==1.1.2
 coverage>=7.6.8
 fuzzywuzzy>=0.18.0
-homeassistant>=2026.9,<2026.12
+homeassistant>=2026.9,<2027.1
 levenshtein>=0.27.3
 mypy
 prek>=0.4.5
@@ -10,7 +10,8 @@ pylint>=4.0.6
 pytest>=8.3.4
 pytest-asyncio>=0.24.0
 pytest-cov>=6.0.0
-pytest-homeassistant-custom-component
+# Pinned: latest release still pins Home Assistant 2026.10.4; bump when it supports 2026.12.
+pytest-homeassistant-custom-component==0.13.375
 pytest-picked
 ruff>=0.15.20
 yarl>=1.24.2
