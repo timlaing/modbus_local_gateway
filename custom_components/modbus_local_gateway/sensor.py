@@ -216,39 +216,33 @@ class ModbusSensorEntity(ModbusCoordinatorEntity, RestoreSensor):
 
     def _update_device_versions(self, value: str | float) -> None:
         """Update device registry for version keys."""
+        if self.entity_description.key not in ("hw_version", "sw_version"):
+            return
         device_info = self._attr_device_info
         identifiers = device_info.get("identifiers") if device_info else UNDEFINED
-        if (
-            identifiers is not UNDEFINED
-            and identifiers is not None
-            and self.entity_description.key
-            in [
-                "hw_version",
-                "sw_version",
-            ]
-        ):
-            device_registry: dr.DeviceRegistry = dr.async_get(self.hass)
-            config_entry = self.coordinator.config_entry
-            if config_entry is None:
-                return
-            device: dr.DeviceEntry | None = None
-            for identifier in identifiers:
-                device = device_registry.async_get_device_by_identifier(
-                    identifier, config_entry.entry_id
+        if identifiers is None or identifiers is UNDEFINED:
+            return
+        device_registry: dr.DeviceRegistry = dr.async_get(self.hass)
+        config_entry = self.coordinator.config_entry
+        if config_entry is None:
+            return
+        for identifier in identifiers:
+            device = device_registry.async_get_device_by_identifier(
+                identifier, config_entry.entry_id
+            )
+            if device is None:
+                continue
+            if self.entity_description.key == "hw_version":
+                device_registry.async_update_device(
+                    device_id=device.id,
+                    hw_version=str(value),
                 )
-                if device is not None:
-                    break
-            if device:
-                if self.entity_description.key == "hw_version":
-                    device_registry.async_update_device(
-                        device_id=device.id,
-                        hw_version=str(value),
-                    )
-                elif self.entity_description.key == "sw_version":
-                    device_registry.async_update_device(
-                        device_id=device.id,
-                        sw_version=str(value),
-                    )
+            else:
+                device_registry.async_update_device(
+                    device_id=device.id,
+                    sw_version=str(value),
+                )
+            return
 
     def _round_value(self, value: float) -> float | int:
         """Round the value based on the entity description precision."""
