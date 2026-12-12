@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 from homeassistant.components.sensor.const import SensorStateClass
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.typing import UNDEFINED
 import pytest
 
 from custom_components.modbus_local_gateway.const import (
@@ -463,6 +464,41 @@ async def test_update_device_version_without_config_entry_is_handled() -> None:
     )
     ctx = ModbusContext(1, desc=desc)
     device: DeviceInfo = {"identifiers": {("a", "b")}}
+    entity = ModbusSensorEntity(coordinator=coordinator, ctx=ctx, device=device)
+
+    registry = MagicMock()
+
+    with patch(
+        "custom_components.modbus_local_gateway.sensor.dr.async_get",
+        return_value=registry,
+    ):
+        entity._update_device_versions("1.2.3")
+
+    registry.async_get_device_by_identifier.assert_not_called()
+    registry.async_update_device.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "device",
+    [
+        cast(DeviceInfo, {}),
+        cast(DeviceInfo, {"identifiers": UNDEFINED}),
+    ],
+    ids=["missing-identifiers", "undefined-identifiers"],
+)
+async def test_update_device_version_without_identifiers_is_handled(
+    device: DeviceInfo,
+) -> None:
+    """Device info without usable identifiers skips the lookup without error."""
+    coordinator = MagicMock()
+    coordinator.config_entry.entry_id = "entry-1"
+    desc = ModbusSensorEntityDescription(
+        key="hw_version",
+        register_address=1,
+        data_type=ModbusDataType.INPUT_REGISTER,
+    )
+    ctx = ModbusContext(1, desc=desc)
     entity = ModbusSensorEntity(coordinator=coordinator, ctx=ctx, device=device)
 
     registry = MagicMock()

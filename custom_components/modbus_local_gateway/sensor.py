@@ -15,6 +15,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import (
     AddConfigEntryEntitiesCallback,
 )
+from homeassistant.helpers.typing import UNDEFINED
 
 from .coordinator import ModbusContext, ModbusCoordinator, ModbusCoordinatorEntity
 from .entity_management.base import ModbusSensorEntityDescription
@@ -215,9 +216,11 @@ class ModbusSensorEntity(ModbusCoordinatorEntity, RestoreSensor):
 
     def _update_device_versions(self, value: str | float) -> None:
         """Update device registry for version keys."""
+        device_info = self._attr_device_info
+        identifiers = device_info.get("identifiers") if device_info else UNDEFINED
         if (
-            self._attr_device_info
-            and "identifiers" in self._attr_device_info
+            identifiers is not UNDEFINED
+            and identifiers is not None
             and self.entity_description.key
             in [
                 "hw_version",
@@ -229,7 +232,7 @@ class ModbusSensorEntity(ModbusCoordinatorEntity, RestoreSensor):
             if config_entry is None:
                 return
             device: dr.DeviceEntry | None = None
-            for identifier in self._attr_device_info["identifiers"]:
+            for identifier in identifiers:
                 device = device_registry.async_get_device_by_identifier(
                     identifier, config_entry.entry_id
                 )
