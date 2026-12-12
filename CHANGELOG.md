@@ -9,6 +9,32 @@ Releases up to `v2.0.0` follow SemVer. From `2025.3.1` on, versions are
 CalVer (`YYYY.M.PATCH`) because Home Assistant expects date-based versions for
 custom integrations. Pre-releases are not listed here.
 
+## [v2026.12.0] - 2026-12-12
+
+### Fixed
+
+- **Device metadata updates**: read the device registry's `identifiers`
+  attribute instead of testing membership on `DeviceInfo`, which is
+  deprecated; missing or undefined identifiers are handled explicitly, with
+  regression tests
+  ([#433](https://github.com/timlaing/modbus_local_gateway/pull/433)).
+- **Coordinator updates**: return consistently from `async_update_entity` so
+  every exit of the coroutine matches
+  ([#434](https://github.com/timlaing/modbus_local_gateway/pull/434)).
+
+### Maintenance
+
+- Group Home Assistant updates together in Dependabot.
+
+### Dependencies
+
+- Development Home Assistant range: `>=2026.9,<2026.12` → `>=2026.9,<2027.1`,
+  allowing Home Assistant 2026.12; the test harness stays on
+  `pytest-homeassistant-custom-component==0.13.375` until it supports 2026.12
+  ([#435](https://github.com/timlaing/modbus_local_gateway/pull/435)).
+- tox: `4.67.13` → `4.67.21`.
+- release-drafter: `7.10.0` → `7.11.0`.
+
 ## [v2026.11.0] - 2026-11-17
 
 ### Added
