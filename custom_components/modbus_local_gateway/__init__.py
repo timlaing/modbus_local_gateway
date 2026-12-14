@@ -267,6 +267,21 @@ def _async_clients_in_use(hass: HomeAssistant, entry_id: str) -> set[GatewayClie
     return clients
 
 
+def _gateway_configuration_url(host: str) -> str:
+    """Return the gateway URL for a host that may be an IPv6 literal.
+
+    An IPv6 literal has to be bracketed in a URL and its scope id (the
+    ``%eth0`` of a link-local address) percent-encoded: the device registry
+    parses this URL, and an unbracketed address fails there with a port that
+    is not an integer.
+    """
+    if host.startswith("[") and host.endswith("]"):
+        host = host[1:-1]
+    if ":" in host:
+        host = f"[{host.replace('%', '%25')}]"
+    return f"http://{host}/"
+
+
 def _setup_gateway_device(
     entry: ConfigEntry, device_registry: dr.DeviceRegistry
 ) -> dr.DeviceEntry:
@@ -283,7 +298,7 @@ def _setup_gateway_device(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, gateway_identifier)},
         name=f"Modbus Gateway ({connection_key})",
-        configuration_url=f"http://{entry.data[CONF_HOST]}/",
+        configuration_url=_gateway_configuration_url(entry.data[CONF_HOST]),
     )
 
     return gateway_device

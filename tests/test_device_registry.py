@@ -67,18 +67,20 @@ async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> AsyncGenerator[
 
 
 def _entry(
-    connection_type: str = "socket", slave_ids: tuple[int, ...] = (DEVICE_ID,)
+    connection_type: str = "socket",
+    slave_ids: tuple[int, ...] = (DEVICE_ID,),
+    host: str = HOST,
 ) -> MockConfigEntry:
     """A config entry for a gateway with one device behind it per slave id."""
     return MockConfigEntry(
         domain=DOMAIN,
-        data=gateway_data(HOST, PORT, connection_type),
+        data=gateway_data(host, PORT, connection_type),
         version=2,
         subentries_data=[
             {
                 "subentry_type": SUBENTRY_TYPE_DEVICE,
                 "title": f"slave {slave_id}",
-                "unique_id": f"test-{HOST}:{PORT}:{slave_id}",
+                "unique_id": f"test-{host}:{PORT}:{slave_id}",
                 "data": {
                     CONF_PREFIX: "test",
                     CONF_DEVICE_ID: slave_id,
@@ -135,6 +137,41 @@ async def test_entities_hang_off_the_gateway_device(
     assert all(
         entity.config_subentry_id == child.config_subentry_id for entity in entities
     )
+
+
+@pytest.mark.parametrize(
+    ("host", "expected_url"),
+    [
+        (HOST, f"http://{HOST}/"),
+        (
+            "fe80::1%eth0",
+            "http://[fe80::1%25eth0]/",
+        ),
+        ("[::1]", "http://[::1]/"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_gateway_configuration_url_is_valid_for_ipv6_hosts(
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    host: str,
+    expected_url: str,
+) -> None:
+    """A link-local IPv6 host with a scope id still registers a valid URL.
+
+    The device registry parses `configuration_url`, so an unbracketed IPv6
+    address failed setup before the gateway device was even registered.
+    """
+    entry = _entry(host=host)
+    async with _setup(hass, entry):
+        pass
+
+    gateway = next(
+        device
+        for device in _devices(hass, entry)
+        if (DOMAIN, f"ModbusGateway-{host}:{PORT}") in device.identifiers
+    )
+    assert gateway.configuration_url == expected_url
 
 
 @pytest.mark.asyncio
