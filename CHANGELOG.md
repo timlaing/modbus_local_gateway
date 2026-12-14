@@ -9,6 +9,16 @@ Releases up to `v2.0.0` follow SemVer. From `2025.3.1` on, versions are
 CalVer (`YYYY.M.PATCH`) because Home Assistant expects date-based versions for
 custom integrations. Pre-releases are not listed here.
 
+## [v2026.12.1] - 2026-12-14
+
+### Fixed
+
+- **IPv6 gateways with a scope id**: link-local addresses such as
+  `fe80::1%eth0` no longer fails setup. The gateway device's configuration URL
+  brackets IPv6 literals and percent-encodes the scope id, so the device
+  registry can parse it
+  ([#438](https://github.com/timlaing/modbus_local_gateway/pull/438)).
+
 ## [v2026.12.0] - 2026-12-12
 
 ### Fixed
