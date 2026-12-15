@@ -3,7 +3,7 @@
     {
       "label": "Install requirements",
       "type": "shell",
-      "command": "uv pip install -r requirements_dev.txt",
+      "command": "uv pip install -r requirements.txt -r requirements-dev.txt",
       "problemMatcher": []
     },
     {

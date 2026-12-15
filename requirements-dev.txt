@@ -1,0 +1,22 @@
+# Single hand-maintained dev/test dependency list. pyproject.toml links
+# to this file dynamically as the `dev` extra; runtime dependencies stay
+# in requirements.txt (linked as the project dependencies).
+aiousbwatcher==1.1.2
+coverage>=7.6.8
+fuzzywuzzy>=0.18.0
+homeassistant>=2026.9,<2027.1
+levenshtein>=0.27.3
+mypy
+prek>=0.4.5
+pylint>=4.0.6
+pytest>=8.3.4
+pytest-asyncio>=0.24.0
+pytest-cov>=6.0.0
+# Pinned: latest release still pins Home Assistant 2026.10.4; bump together
+# with the homeassistant pin above when it supports a newer Home Assistant.
+pytest-homeassistant-custom-component==0.13.375
+pytest-picked
+ruff==0.17.7
+tox==4.68.3
+yamllint==1.38.0
+yarl>=1.24.2

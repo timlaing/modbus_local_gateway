@@ -1,3 +1,0 @@
--r requirements.txt
--r requirements_dev.txt
-tox==4.68.3

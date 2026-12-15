@@ -36,8 +36,8 @@ jobs:
           import os
           from pathlib import Path
 
-          source = Path("requirements_dev.txt")
-          target = Path("requirements_dev_ha_dev_base.txt")
+          source = Path("requirements-dev.txt")
+          target = Path("requirements-dev_ha_dev_base.txt")
           pytest_hacc_spec = ""
 
           lines = source.read_text(encoding="utf-8").splitlines()
@@ -56,13 +56,13 @@ jobs:
           with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
               output.write(f"pytest_hacc_spec={pytest_hacc_spec}\n")
           PY
-          pip install -r requirements.txt -r requirements_dev_ha_dev_base.txt
+          pip install -r requirements.txt -r requirements-dev_ha_dev_base.txt
           pip install "git+https://github.com/home-assistant/core.git@${{ steps.hass.outputs.latest }}"
           if [ -n "${{ steps.deps.outputs.pytest_hacc_spec }}" ]; then
             pip install --no-deps "${{ steps.deps.outputs.pytest_hacc_spec }}"
             echo "Installed pytest extension without dependency resolution: ${{ steps.deps.outputs.pytest_hacc_spec }}" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "No pytest-homeassistant-custom-component spec found in requirements_dev.txt" >> "$GITHUB_STEP_SUMMARY"
+            echo "No pytest-homeassistant-custom-component spec found in requirements-dev.txt" >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "Installed Home Assistant from dev commit: ${{ steps.hass.outputs.latest }}" >> "$GITHUB_STEP_SUMMARY"
 

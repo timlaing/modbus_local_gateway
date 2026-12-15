@@ -80,7 +80,7 @@ uv sync
 uv run pre-commit install
 ```
 
-The test and analysis tools (and their exact versions) are pinned in `requirements_dev.txt`.
+The test and analysis tools (and their exact versions) are pinned in the single hand-maintained `requirements-dev.txt`; runtime dependencies stay in `requirements.txt`. `pyproject.toml` links to both dynamically (runtime as project dependencies, dev tools as the `dev` extra), so `uv sync --extra dev` installs everything.
 
 ## Adding a New Device Configuration
 
