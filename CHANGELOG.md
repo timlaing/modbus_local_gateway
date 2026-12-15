@@ -9,6 +9,22 @@ Releases up to `v2.0.0` follow SemVer. From `2025.3.1` on, versions are
 CalVer (`YYYY.M.PATCH`) because Home Assistant expects date-based versions for
 custom integrations. Pre-releases are not listed here.
 
+## [v2026.12.2] - 2026-12-15
+
+### Maintenance
+
+- **Single-source dev requirements**: consolidated the dev dependency list
+  into `requirements-dev.txt` (linked dynamically from `pyproject.toml` as
+  the `dev` extra), removed the `sync_prek_deps` generation machinery and
+  its workflow, and converted the mypy/pylint/pytest prek hooks to run via
+  `uv run --active --with "{config_dir}[dev]"`
+  ([#442](https://github.com/timlaing/modbus_local_gateway/pull/442)).
+
+### Dependencies
+
+- tox: `4.67.21` → `4.68.3`
+  ([#441](https://github.com/timlaing/modbus_local_gateway/pull/441)).
+
 ## [v2026.12.1] - 2026-12-14
 
 ### Fixed
