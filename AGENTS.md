@@ -6,7 +6,7 @@ sensor, binary_sensor, switch, number, select, text.
 
 ## Commands
 
-- Install deps: `uv sync` (uses `uv.lock`; dev deps via `requirements_dev.txt`)
+- Install deps: `uv sync` (uses `uv.lock`; dev deps via `requirements-dev.txt`)
 - Tests: `pytest` or `pytest --cov=. --cov-report xml:coverage.xml` (asyncio auto-mode, `tests/`)
 - Lint/format: `ruff check .` (import ordering via ruff `I` rules), `ruff format .`
 - Full check set: `uv run prek run --all-files` (ruff, ruff-format, cspell, yamllint, prettier, misc)

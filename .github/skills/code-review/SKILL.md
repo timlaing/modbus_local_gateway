@@ -132,7 +132,7 @@ S7637 is a deliberate, repo-wide exception: actions are pinned by version tag ra
 ## 11. CI & Workflows
 
 - `linting.yml` — `prek run` (via `j178/prek-action@v2`) on push/PR.
-- `tests.yml` — Python 3.14 matrix, venv + `uv` install of `requirements_all.txt`, pytest with coverage + junit.
+- `tests.yml` — Python 3.14 matrix, venv + `uv` install of `requirements.txt` + `requirements-dev.txt`, pytest with coverage + junit.
 - `sonar.yml` — trusted scan on push to `main` (generates its own coverage) and a `pull_request_target` scan for fork/bot PRs using `secrets.SONAR_TOKEN` with `persist-credentials: false`.
 - `hacs-validate.yml`, `hassfest-validate.yml`, `codeql.yml`, `release-drafter.yml` — validate the custom-component packaging/security posture.
 - `action-refs.yml` — runs `scripts/check_action_refs.py`, which fails the build on SHA-pinned actions or on the same action repo referenced with mixed versions. The same script is a prek hook (`check-action-refs`), so it also runs locally.

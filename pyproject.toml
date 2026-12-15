@@ -43,7 +43,20 @@ packages = [
 [tool.setuptools.dynamic]
 readme = {file = "README.md", content-type = "text/markdown"}
 dependencies = {file = ["requirements.txt"]}
-optional-dependencies = {dev = {file = ["requirements_dev.txt"]}}
+# The dev extra is loaded dynamically from the single hand-maintained
+# requirements-dev.txt, so `.[dev]` (used by prek's isolated python
+# hooks via `uv run --with "{config_dir}[dev]"`) always resolves to it.
+optional-dependencies = {dev = {file = ["requirements-dev.txt"]}}
+
+[tool.uv]
+# Dependencies are loaded dynamically from files outside pyproject.toml;
+# list them as cache keys so uv rebuilds cached project metadata when
+# they change instead of reusing stale pins.
+cache-keys = [
+    {file = "pyproject.toml"},
+    {file = "requirements.txt"},
+    {file = "requirements-dev.txt"},
+]
 
 [tool.ruff]
 exclude = [
@@ -171,7 +184,7 @@ env_list = ["lint", "3.14"]
 [tool.tox.env_run_base]
 description = "Run test under {base_python}"
 commands = [["pytest"]]
-deps = ["-r requirements_dev.txt"]
+deps = ["-r requirements-dev.txt"]
 
 [tool.tox.gh-actions]
 python = '''
