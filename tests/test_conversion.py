@@ -1,15 +1,17 @@
 """Conversion Tests"""
 # pylint: disable=unexpected-keyword-arg, protected-access
 
+from collections.abc import Sequence
 from typing import Any
 
 from homeassistant.components.sensor.const import SensorStateClass
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.client.mixin import ModbusClientMixin
-from pymodbus.pdu.bit_message import ReadCoilsResponse, ReadDiscreteInputsResponse
-from pymodbus.pdu.register_message import (
-    ReadHoldingRegistersResponse,
-    ReadInputRegistersResponse,
+from pymodbus.pdu.data_message import (
+    PDUreadCoils,
+    PDUreadDiscreteInputs,
+    PDUreadHoldingRegisters,
+    PDUreadInputRegisters,
 )
 import pytest
 
@@ -30,6 +32,11 @@ from custom_components.modbus_local_gateway.entity_management.const import (
 )
 
 
+def _input_registers(registers: Sequence[int]) -> PDUreadInputRegisters:
+    """Build a response PDU carrying the given register words."""
+    return PDUreadInputRegisters(is_request=False, dev_id=0, registers=registers)
+
+
 @pytest.mark.asyncio
 async def test_int16() -> None:
     """Test int16 conversion"""
@@ -37,8 +44,8 @@ async def test_int16() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(1, data_type=client.DATATYPE.UINT16)
+        response=_input_registers(
+            client.convert_to_registers(1, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -77,10 +84,8 @@ async def test_int16_bitshift() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(
-                0xF000, data_type=client.DATATYPE.UINT16
-            )
+        response=_input_registers(
+            client.convert_to_registers(0xF000, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -100,8 +105,8 @@ async def test_int16_multiplier() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(8, data_type=client.DATATYPE.UINT16)
+        response=_input_registers(
+            client.convert_to_registers(8, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -142,10 +147,8 @@ async def test_int32() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(
-                65537, data_type=client.DATATYPE.UINT32
-            )
+        response=_input_registers(
+            client.convert_to_registers(65537, data_type=client.DATATYPE.UINT32),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -186,10 +189,8 @@ async def test_float() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(
-                1.0, data_type=client.DATATYPE.FLOAT32
-            )
+        response=_input_registers(
+            client.convert_to_registers(1.0, data_type=client.DATATYPE.FLOAT32),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -232,10 +233,8 @@ async def test_string() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(
-                "HelloWorld", data_type=client.DATATYPE.STRING
-            )
+        response=_input_registers(
+            client.convert_to_registers("HelloWorld", data_type=client.DATATYPE.STRING),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -280,8 +279,8 @@ async def test_enum() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(5, data_type=client.DATATYPE.UINT16)
+        response=_input_registers(
+            client.convert_to_registers(5, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -301,8 +300,8 @@ async def test_enum_missing() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(7, data_type=client.DATATYPE.UINT16)
+        response=_input_registers(
+            client.convert_to_registers(7, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -337,8 +336,8 @@ async def test_unavailable_values(
         conv_unavailable_values=unavailable,
         data_type=ModbusDataType.INPUT_REGISTER,
     )
-    response = ReadInputRegistersResponse(
-        registers=client.convert_to_registers(raw, data_type=client.DATATYPE.UINT16)
+    response = _input_registers(
+        client.convert_to_registers(raw, data_type=client.DATATYPE.UINT16),
     )
 
     if expected:
@@ -361,8 +360,8 @@ async def test_unavailable_values_matches_before_multiplier() -> None:
         data_type=ModbusDataType.INPUT_REGISTER,
     )
 
-    response = ReadInputRegistersResponse(
-        registers=client.convert_to_registers(255, data_type=client.DATATYPE.UINT16)
+    response = _input_registers(
+        client.convert_to_registers(255, data_type=client.DATATYPE.UINT16),
     )
     with pytest.raises(ValueUnavailable):
         conversion.convert_from_response(response=response, desc=desc)
@@ -382,10 +381,8 @@ async def test_unavailable_values_matches_after_masking() -> None:
         data_type=ModbusDataType.INPUT_REGISTER,
     )
 
-    response = ReadInputRegistersResponse(
-        registers=client.convert_to_registers(
-            (30 << 8) | 255, data_type=client.DATATYPE.UINT16
-        )
+    response = _input_registers(
+        client.convert_to_registers((30 << 8) | 255, data_type=client.DATATYPE.UINT16),
     )
     with pytest.raises(ValueUnavailable):
         conversion.convert_from_response(response=response, desc=desc)
@@ -405,8 +402,8 @@ async def test_unavailable_values_on_a_float_entity() -> None:
         data_type=ModbusDataType.INPUT_REGISTER,
     )
 
-    response = ReadInputRegistersResponse(
-        registers=client.convert_to_registers(0.0, data_type=client.DATATYPE.FLOAT32)
+    response = _input_registers(
+        client.convert_to_registers(0.0, data_type=client.DATATYPE.FLOAT32),
     )
     with pytest.raises(ValueUnavailable):
         conversion.convert_from_response(response=response, desc=desc)
@@ -419,10 +416,8 @@ async def test_enum_bitshift() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(
-                0x0500, data_type=client.DATATYPE.UINT16
-            )
+        response=_input_registers(
+            client.convert_to_registers(0x0500, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -443,10 +438,8 @@ async def test_enum_bits() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(
-                0x0505, data_type=client.DATATYPE.UINT16
-            )
+        response=_input_registers(
+            client.convert_to_registers(0x0505, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -467,10 +460,8 @@ async def test_flags_low() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(
-                0x0104, data_type=client.DATATYPE.UINT16
-            )
+        response=_input_registers(
+            client.convert_to_registers(0x0104, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -491,10 +482,8 @@ async def test_flags_high() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(
-                0x0401, data_type=client.DATATYPE.UINT16
-            )
+        response=_input_registers(
+            client.convert_to_registers(0x0401, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -516,8 +505,8 @@ async def test_flags_missing() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(32, data_type=client.DATATYPE.UINT16)
+        response=_input_registers(
+            client.convert_to_registers(32, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -537,8 +526,8 @@ async def test_flags_multiple() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(7, data_type=client.DATATYPE.UINT16)
+        response=_input_registers(
+            client.convert_to_registers(7, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -569,8 +558,8 @@ async def test_flags_no_match_value(
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(raw, data_type=client.DATATYPE.UINT16)
+        response=_input_registers(
+            client.convert_to_registers(raw, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -591,8 +580,8 @@ async def test_flags_match_ignores_no_flag_value() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(1, data_type=client.DATATYPE.UINT16)
+        response=_input_registers(
+            client.convert_to_registers(1, data_type=client.DATATYPE.UINT16),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -613,10 +602,7 @@ async def test_convert_from_response_coils() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadCoilsResponse(
-            registers=client.convert_to_registers(1, data_type=client.DATATYPE.UINT16),
-            bits=[True],
-        ),
+        response=PDUreadCoils(is_request=False, dev_id=0, bits=[True]),
         desc=ModbusSensorEntityDescription(
             register_address=1,
             key="test",
@@ -634,10 +620,7 @@ async def test_convert_from_response_discrete_inputs() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadDiscreteInputsResponse(
-            registers=client.convert_to_registers(1, data_type=client.DATATYPE.UINT16),
-            bits=[False],
-        ),
+        response=PDUreadDiscreteInputs(is_request=False, dev_id=0, bits=[False]),
         desc=ModbusSensorEntityDescription(
             register_address=1,
             key="test",
@@ -654,9 +637,7 @@ async def test_convert_from_response_errors() -> None:
     client = AsyncModbusTcpClient
     conversion = Conversion(client=client)
 
-    discrete_inputs_response = ReadDiscreteInputsResponse(
-        registers=client.convert_to_registers(1, data_type=client.DATATYPE.UINT16),
-    )
+    discrete_inputs_response = PDUreadDiscreteInputs(is_request=False, dev_id=0)
     desc = ModbusSensorEntityDescription(
         register_address=1,
         key="test",
@@ -665,8 +646,8 @@ async def test_convert_from_response_errors() -> None:
     with pytest.raises(TypeError):
         conversion.convert_from_response(response=discrete_inputs_response, desc=desc)
 
-    input_registers_response = ReadInputRegistersResponse(
-        registers=client.convert_to_registers(1, data_type=client.DATATYPE.UINT16),
+    input_registers_response = _input_registers(
+        client.convert_to_registers(1, data_type=client.DATATYPE.UINT16),
     )
     desc = ModbusSensorEntityDescription(
         register_address=1,
@@ -676,8 +657,8 @@ async def test_convert_from_response_errors() -> None:
     with pytest.raises(TypeError):
         conversion.convert_from_response(response=input_registers_response, desc=desc)
 
-    discrete_input_registers_response = ReadInputRegistersResponse(
-        registers=client.convert_to_registers(1, data_type=client.DATATYPE.UINT16),
+    discrete_input_registers_response = _input_registers(
+        client.convert_to_registers(1, data_type=client.DATATYPE.UINT16),
     )
     desc = ModbusSensorEntityDescription(
         register_address=1,
@@ -697,10 +678,8 @@ async def test_float_multiplier() -> None:
     conversion = Conversion(client=client)
 
     value = conversion.convert_from_response(
-        response=ReadInputRegistersResponse(
-            registers=client.convert_to_registers(
-                7.5, data_type=client.DATATYPE.FLOAT32
-            )
+        response=_input_registers(
+            client.convert_to_registers(7.5, data_type=client.DATATYPE.FLOAT32),
         ),
         desc=ModbusSensorEntityDescription(
             register_address=1,
@@ -948,7 +927,7 @@ def test_merge_round_trips_through_swap(swap: SwapType | None) -> None:
 
     read_back = conversion.convert_from_response(
         desc=desc,
-        response=ReadHoldingRegistersResponse(registers=merged),
+        response=PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=merged),
     )
     assert read_back == 0x5A
 

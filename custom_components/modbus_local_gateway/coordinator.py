@@ -27,7 +27,7 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 from homeassistant.util import slugify
-from pymodbus.pdu.pdu import ModbusPDU
+from pymodbus.pdu import ModbusPdu
 
 from .composite import CompositeConversion
 from .const import (
@@ -680,7 +680,7 @@ class ModbusCoordinator(TimestampDataUpdateCoordinator):
         failed = False
         try:
             async with asyncio.timeout(_POLL_BACKSTOP):
-                resp: dict[str, ModbusPDU] = await self.client.update_device(
+                resp: dict[str, ModbusPdu] = await self.client.update_device(
                     entities,
                     max_read_size=self._max_read_size,
                     policy=self._device_policy(whole_device),
@@ -750,7 +750,7 @@ class ModbusCoordinator(TimestampDataUpdateCoordinator):
         self._tolerated_miss_keys.add(entity.desc.key)
 
     def _apply_fetched_entity(
-        self, entity: ModbusContext, modbus_response: ModbusPDU, data: dict[str, Any]
+        self, entity: ModbusContext, modbus_response: ModbusPdu, data: dict[str, Any]
     ) -> bool:
         """Publish one entity's value, marking it unavailable when declared so.
 
@@ -787,7 +787,7 @@ class ModbusCoordinator(TimestampDataUpdateCoordinator):
         return False
 
     def _convert_value(
-        self, desc: ModbusEntityDescription, response: ModbusPDU
+        self, desc: ModbusEntityDescription, response: ModbusPdu
     ) -> str | float | int | bool | date | time | datetime | None:
         """Convert one entity's registers into the value it publishes.
 

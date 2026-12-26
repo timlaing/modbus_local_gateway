@@ -6,8 +6,8 @@ import logging
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from pymodbus.framer import FramerType
-from pymodbus.pdu.pdu import ModbusPDU
+from pymodbus.framer.base import FramerType
+from pymodbus.pdu import ModbusPdu
 import pytest
 
 from custom_components.modbus_local_gateway.context import ModbusContext
@@ -76,11 +76,11 @@ class _Device:
         ]
         # None means the device does not answer at all; a dict of keys means it
         # answers those and is quiet about the rest.
-        self.answers: dict[str, ModbusPDU] | None = (
+        self.answers: dict[str, ModbusPdu] | None = (
             None
             if answers is None
             else (
-                {entity.desc.key: MagicMock(spec=ModbusPDU) for entity in self.entities}
+                {entity.desc.key: MagicMock(spec=ModbusPdu) for entity in self.entities}
                 if answers is _ANSWERS_EVERYTHING
                 else answers
             )
@@ -92,7 +92,7 @@ class _Device:
         self.read: list[str] = []
 
     async def process(
-        self, entity: ModbusContext, data: dict[str, ModbusPDU], *_: Any
+        self, entity: ModbusContext, data: dict[str, ModbusPdu], *_: Any
     ) -> bool:
         """Answer as this device is set up to."""
         self.read.append(entity.desc.key)
@@ -120,7 +120,7 @@ def _answers_reads(client: AsyncModbusTcpClientGateway, devices: list[_Device]) 
     """
 
     async def _process(
-        entity: ModbusContext, data: dict[str, ModbusPDU], *rest: Any
+        entity: ModbusContext, data: dict[str, ModbusPdu], *rest: Any
     ) -> bool:
         return await _device_of(devices, entity).process(entity, data, *rest)
 
@@ -288,7 +288,7 @@ async def test_a_probe_that_is_answered_says_the_device_is_back(
         await _read(client, device)
 
     clock.advance(30.0)
-    device.answers = {key: MagicMock(spec=ModbusPDU) for key in ("first", "second")}
+    device.answers = {key: MagicMock(spec=ModbusPdu) for key in ("first", "second")}
     data = await _read(client, device)
 
     # One read of the nominated entity decides it, and the same refresh then reads
@@ -348,7 +348,7 @@ async def test_a_device_that_answers_its_probe_and_then_goes_quiet_is_online(
         await _read(client, device)
 
     clock.advance(_PROBE_BACKOFF[0])
-    device.answers = {"first": MagicMock(spec=ModbusPDU)}
+    device.answers = {"first": MagicMock(spec=ModbusPdu)}
     device.stops_after = 1
     caplog.clear()
     with (
@@ -377,7 +377,7 @@ async def test_a_device_that_answers_its_probe_and_then_goes_quiet_is_online(
     device.read.clear()
     device.stops_after = None
     device.answers = {
-        entity.desc.key: MagicMock(spec=ModbusPDU) for entity in device.entities
+        entity.desc.key: MagicMock(spec=ModbusPdu) for entity in device.entities
     }
     assert list(await _read(client, device)) == ["first", "second"]
     assert device.read == ["first", "second"]
@@ -399,7 +399,7 @@ async def test_a_probe_reads_the_entity_the_device_nominates(clock: _Clock) -> N
     device.read.clear()
     clock.advance(_PROBE_BACKOFF[0])
     device.answers = {
-        entity.desc.key: MagicMock(spec=ModbusPDU) for entity in device.entities
+        entity.desc.key: MagicMock(spec=ModbusPdu) for entity in device.entities
     }
     data = await _read(client, device, policy=DevicePolicy(probe_key="second"))
 
@@ -429,7 +429,7 @@ async def test_a_read_of_one_entity_never_brings_a_device_back(
     device.read.clear()
     clock.advance(_PROBE_BACKOFF[0])
     device.answers = {
-        entity.desc.key: MagicMock(spec=ModbusPDU) for entity in device.entities
+        entity.desc.key: MagicMock(spec=ModbusPdu) for entity in device.entities
     }
     with caplog.at_level(logging.DEBUG, logger=_LOGGER_NAME):
         for entity in device.entities:
@@ -488,7 +488,7 @@ async def test_a_read_of_one_entity_that_fails_is_not_the_device_going_away(
     # The next cycle asks again as normal, and the device is asked for everything.
     device.read.clear()
     device.answers = {
-        entity.desc.key: MagicMock(spec=ModbusPDU) for entity in device.entities
+        entity.desc.key: MagicMock(spec=ModbusPdu) for entity in device.entities
     }
     assert list(await _read(client, device)) == ["first", "second"]
     assert device.read == ["first", "second"]
@@ -598,9 +598,9 @@ async def test_a_write_to_a_device_that_stopped_answering_is_still_written(
     _answers_reads(client, [device])
     written: list[Any] = []
 
-    async def _write(entity: ModbusContext, value: Any, *_: Any) -> ModbusPDU:
+    async def _write(entity: ModbusContext, value: Any, *_: Any) -> ModbusPdu:
         written.append(value)
-        answer = MagicMock(spec=ModbusPDU)
+        answer = MagicMock(spec=ModbusPdu)
         answer.isError.return_value = False
         return answer
 
@@ -613,7 +613,7 @@ async def test_a_write_to_a_device_that_stopped_answering_is_still_written(
     assert written == [7]
 
     # And nothing is replayed when it comes back.
-    device.answers = {key: MagicMock(spec=ModbusPDU) for key in ("first", "second")}
+    device.answers = {key: MagicMock(spec=ModbusPdu) for key in ("first", "second")}
     clock.advance(_PROBE_BACKOFF[0])
     await _read(client, device)
     assert written == [7]
@@ -630,7 +630,7 @@ async def test_a_device_that_answers_part_of_a_poll_is_not_on_a_backoff(
     fault that is worth reporting is the entity that had no usable response, and
     that is warned about once per poll rather than hidden behind a backoff.
     """
-    device = _Device(answers={"first": MagicMock(spec=ModbusPDU)}, stops_after=1)
+    device = _Device(answers={"first": MagicMock(spec=ModbusPdu)}, stops_after=1)
     client = _client([device])
 
     with (
@@ -653,7 +653,7 @@ async def test_a_device_that_answers_part_of_a_poll_is_not_on_a_backoff(
     # The next poll asks the whole device as normal, and it answers again.
     device.read.clear()
     device.stops_after = None
-    device.answers = {key: MagicMock(spec=ModbusPDU) for key in ("first", "second")}
+    device.answers = {key: MagicMock(spec=ModbusPdu) for key in ("first", "second")}
     assert list(await _read(client, device)) == ["first", "second"]
     assert device.read == ["first", "second"]
 
@@ -694,7 +694,7 @@ async def test_offline_online_offline_is_three_messages(
     ):
         await _read(client, device)
 
-    device.answers = {key: MagicMock(spec=ModbusPDU) for key in ("first", "second")}
+    device.answers = {key: MagicMock(spec=ModbusPdu) for key in ("first", "second")}
     clock.advance(_PROBE_BACKOFF[0])
     await _read(client, device)
 

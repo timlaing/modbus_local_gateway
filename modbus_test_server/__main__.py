@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from pymodbus import __version__ as pymodbus_version
-from pymodbus.framer import FramerType
+from pymodbus.framer.base import FramerType
 from pymodbus.pdu.device import ModbusDeviceIdentification
 from pymodbus.server import StartAsyncTcpServer
 from pymodbus.simulator import DataType, SimData, SimDevice
@@ -113,7 +113,7 @@ class _TypedModbusDeviceIdentification(ModbusDeviceIdentification):
 
     def __init__(self, info_name: dict[str, str]) -> None:
         """Create a Modbus device identification."""
-        super().__init__()  # type: ignore[no-untyped-call]
+        super().__init__()
         name_attr = "_ModbusDeviceIdentification__names"
         names: list[str] = getattr(self, name_attr)
         for name, value in info_name.items():
