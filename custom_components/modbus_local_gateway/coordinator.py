@@ -65,6 +65,7 @@ __all__ = [
     "ModbusCoordinator",
     "ModbusCoordinatorEntity",
     "async_restore_legacy_entity_ids",
+    "get_entity_id_prefix",
     "get_host_object_id",
     "get_legacy_entity_id",
 ]
@@ -76,6 +77,19 @@ def get_host_object_id(host: str) -> str:
     IP/Host without separators (e.g. 192.168.1.10 -> 192168110).
     """
     return str(host).replace(".", "").replace(":", "").replace("-", "").replace(" ", "")
+
+
+def get_entity_id_prefix(host: str) -> str:
+    """Return a valid object id prefix for a gateway host.
+
+    `get_host_object_id` is kept as-is to recognise prefixes older releases
+    forced onto entities. This slugified version is what new entities are
+    suggested: it leaves every prefix that was already valid unchanged, and
+    turns the `%` of an IPv6 link-local scope id (#448), brackets or any other
+    invalid character into a slug Home Assistant accepts, so the suggestion
+    does not trigger the invalid entity ID warning (breaking in 2027.2.0).
+    """
+    return slugify(get_host_object_id(host))
 
 
 def get_legacy_entity_id(entity_id: str, host: str) -> str | None:
@@ -161,7 +175,7 @@ class ModbusCoordinatorEntity(CoordinatorEntity):
             host: str | None = coordinator.config_entry.data.get(CONF_HOST)
 
             if host:
-                host_id = get_host_object_id(host)
+                host_id = get_entity_id_prefix(host)
 
         # This is what we WANT as the object_id: <ipnodots>_<yaml_key>. It only
         # applies to entities created from here on: Home Assistant reads it when

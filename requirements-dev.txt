@@ -4,6 +4,9 @@
 aiousbwatcher==1.1.2
 coverage>=7.6.8
 fuzzywuzzy>=0.18.0
+# pytest-homeassistant-custom-component 0.13.375 uses habluetooth.util.recover_adapter,
+# which habluetooth 10 removed.
+habluetooth<8
 homeassistant>=2026.9,<2027.1
 levenshtein>=0.27.3
 mypy
