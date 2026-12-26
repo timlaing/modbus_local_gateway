@@ -95,6 +95,8 @@ Every device becomes a device of its own in Home Assistant, with the gateway as 
 
 Entities are created once and keep their entity ID from then on: the integration never renames an entity that already exists, so dashboards, automations and history survive an upgrade. Entities created from here on are named with the gateway host in front of the name, so that two gateways on one network cannot hand out the same entity ID. Reconfiguring a gateway can turn that prefix off for entities added later and, if asked for, move the entities of the devices back onto the entity IDs they had before the prefix existed — again by keeping the unique ID and the device, so nothing is re-registered and no history is lost.
 
+For a link-local IPv6 gateway with a scope id (such as `fe80::1%eth0`), the host prefix is turned into a slug (`fe801_eth0`): Home Assistant warns about `%` in a suggested entity ID and will stop accepting it in 2027.2.0. Entities that already exist keep their IDs; this only changes the suggestion for entities created from now on.
+
 ### Modifying Existing Devices
 
 Use **Configure** on the gateway to add, edit or remove the devices behind it, and **Configure** on a device to change the **update frequency** (default: 30 seconds) or the **register write function** of that device alone.
