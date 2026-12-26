@@ -15,7 +15,7 @@ from homeassistant.const import CONF_FILENAME, CONF_HOST, CONF_PORT, Platform
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from pymodbus.framer import FramerType
+from pymodbus.framer.base import FramerType
 import pytest
 from pytest_homeassistant_custom_component.common import HomeAssistant, MockConfigEntry
 import voluptuous as vol

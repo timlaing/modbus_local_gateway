@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
 from pymodbus.client import AsyncModbusTcpClient
-from pymodbus.pdu.register_message import ReadHoldingRegistersResponse
+from pymodbus.pdu.data_message import PDUreadHoldingRegisters
 import pytest
 
 from custom_components.modbus_local_gateway.const import DOMAIN
@@ -360,10 +360,12 @@ def test_eastron_settings_decode_as_floats(
     )
     conversion = Conversion(client=AsyncModbusTcpClient)
     decoded = conversion.convert_from_response(
-        response=ReadHoldingRegistersResponse(
+        response=PDUreadHoldingRegisters(
+            is_request=False,
+            dev_id=0,
             registers=AsyncModbusTcpClient.convert_to_registers(
                 value, data_type=AsyncModbusTcpClient.DATATYPE.FLOAT32
-            )
+            ),
         ),
         desc=desc,
     )
@@ -382,10 +384,12 @@ def test_eastron_unit_prefix_decodes_as_a_float(value: float) -> None:
     )
     conversion = Conversion(client=AsyncModbusTcpClient)
     decoded = conversion.convert_from_response(
-        response=ReadHoldingRegistersResponse(
+        response=PDUreadHoldingRegisters(
+            is_request=False,
+            dev_id=0,
             registers=AsyncModbusTcpClient.convert_to_registers(
                 value, data_type=AsyncModbusTcpClient.DATATYPE.FLOAT32
-            )
+            ),
         ),
         desc=desc,
     )

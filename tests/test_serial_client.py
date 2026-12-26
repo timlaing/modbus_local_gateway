@@ -6,7 +6,7 @@ import errno
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from pymodbus.framer.rtu import FramerRTU
+from pymodbus.framer.base import FramerRTU
 from pymodbus.transport import CommType
 from pymodbus.transport.serialtransport import (
     create_serial_connection as pymodbus_create_serial_connection,

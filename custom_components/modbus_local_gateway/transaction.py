@@ -5,7 +5,7 @@ from functools import partial
 from typing import Any
 
 from pymodbus.exceptions import ModbusIOException
-from pymodbus.pdu.pdu import ModbusPDU
+from pymodbus.pdu import DefinePDU, ModbusPdu
 from pymodbus.transaction import TransactionManager
 from pymodbus.transport import CommType
 
@@ -105,10 +105,16 @@ class MyTransactionManager(TransactionManager):
         # first has not been resolved yet.
         answered: bool = self.response_future.done()
         while offset < len(data):
-            used_len, dev_id, tid, frame = self.framer.decode(data[offset:])
+            used_len, dev_id, tid, frame = self.framer.intern_decode(data[offset:])
             if not used_len or not frame:
                 return
             offset += used_len
+            # Same check as FramerBase.handleFrame, without consuming the frame.
+            pdu_class = DefinePDU.lookupPduClass(frame)
+            if not pdu_class or len(frame) != pdu_class.calculatePduSize(
+                self.framer.is_request, frame
+            ):
+                return
             if (
                 self.request_dev_id
                 and dev_id != self.request_dev_id
@@ -122,7 +128,7 @@ class MyTransactionManager(TransactionManager):
             else:
                 answered = True
 
-    def pdu_send(self, pdu: ModbusPDU, addr: tuple[str, int] | None = None) -> None:
+    def pdu_send(self, pdu: ModbusPdu, addr: tuple[str, int] | None = None) -> None:
         """Initialize the recv buffer before each send to prevent duplication of data"""
         self.recv_buffer = b""
         return super().pdu_send(pdu, addr)

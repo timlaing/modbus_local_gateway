@@ -22,10 +22,14 @@ custom integrations. Pre-releases are not listed here.
 
 ### Dependencies
 
-- Pin `pymodbus` below `3.17.0` while its `ModbusPDU` / `pymodbus.pdu.*` API
-  changes are incompatible with this integration; cap `habluetooth` below `8`
-  for `pytest-homeassistant-custom-component` 0.13.375; silence a pylint false
-  positive on pymodbus's `device` keyword in `modbus_test_client/test.py`.
+- Align `pymodbus` with the `3.17.0` version pinned by Home Assistant's dev
+  branch: migrate to the renamed `ModbusPdu` / `PDUread*` / `PDUwrite*` /
+  `PDUexception` classes, the new `is_request`/`dev_id` PDU arguments,
+  `framer.base` imports, `intern_decode` in the out-of-order frame walk, and
+  `device_id` on client calls
+  ([#455](https://github.com/timlaing/modbus_local_gateway/issues/455)).
+- Cap `habluetooth` below `8` for `pytest-homeassistant-custom-component`
+  0.13.375.
 
 ## [v2026.12.2] - 2026-12-15
 
