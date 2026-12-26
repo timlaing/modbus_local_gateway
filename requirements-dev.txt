@@ -19,7 +19,7 @@ pytest-cov>=6.0.0
 # with the homeassistant pin above when it supports a newer Home Assistant.
 pytest-homeassistant-custom-component==0.13.375
 pytest-picked
-ruff==0.17.7
+ruff==0.17.8
 tox==4.71.1
 yamllint==1.38.0
 yarl>=1.24.2
