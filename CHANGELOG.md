@@ -24,8 +24,8 @@ custom integrations. Pre-releases are not listed here.
 
 - Pin `pymodbus` below `3.17.0` while its `ModbusPDU` / `pymodbus.pdu.*` API
   changes are incompatible with this integration; cap `habluetooth` below `8`
-  for `pytest-homeassistant-custom-component` 0.13.375 and `pylint` below
-  `4.2.1` to keep CI green against unpinned transitive releases.
+  for `pytest-homeassistant-custom-component` 0.13.375; silence a pylint false
+  positive on pymodbus's `device` keyword in `modbus_test_client/test.py`.
 
 ## [v2026.12.2] - 2026-12-15
 

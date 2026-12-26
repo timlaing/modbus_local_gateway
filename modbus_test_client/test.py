@@ -1,5 +1,8 @@
 """Test client for the Modbus TCP server using pymodbus."""
 
+# pymodbus accepts `device` on these calls; astroid cannot infer it here.
+# pylint: disable=unexpected-keyword-arg
+
 import asyncio
 import logging
 
