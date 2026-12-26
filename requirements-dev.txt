@@ -4,11 +4,16 @@
 aiousbwatcher==1.1.2
 coverage>=7.6.8
 fuzzywuzzy>=0.18.0
+# pytest-homeassistant-custom-component 0.13.375 uses habluetooth.util.recover_adapter,
+# which habluetooth 10 removed.
+habluetooth<8
 homeassistant>=2026.9,<2027.1
 levenshtein>=0.27.3
 mypy
 prek>=0.6.0
-pylint>=4.0.6
+# 4.2.1 reports a false positive on the `device` keyword of pymodbus 3.16.3
+# in modbus_test_client/test.py.
+pylint>=4.0.6,<4.2.1
 pytest>=8.3.4
 pytest-asyncio>=0.24.0
 pytest-cov>=6.0.0
