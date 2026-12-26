@@ -19,13 +19,14 @@ from pymodbus.exceptions import (
     ModbusException,
     ModbusIOException,
 )
-from pymodbus.framer import FramerType
-from pymodbus.pdu.bit_message import ReadCoilsResponse, ReadDiscreteInputsResponse
-from pymodbus.pdu.pdu import ModbusPDU
-from pymodbus.pdu.register_message import (
-    ReadHoldingRegistersResponse,
-    ReadInputRegistersResponse,
-    WriteSingleRegisterResponse,
+from pymodbus.framer.base import FramerType
+from pymodbus.pdu import ModbusPdu
+from pymodbus.pdu.data_message import (
+    PDUreadCoils,
+    PDUreadDiscreteInputs,
+    PDUreadHoldingRegisters,
+    PDUreadInputRegisters,
+    PDUwriteSingleRegister,
 )
 
 from .composite import CompositeConversion
@@ -367,7 +368,7 @@ class GatewayClient(ModbusBaseClient):
 
     def _response_matches_request(
         self,
-        response: ModbusPDU,
+        response: ModbusPdu,
         is_register_func: bool,
         device_id: int,
         address: int,
@@ -383,14 +384,14 @@ class GatewayClient(ModbusBaseClient):
         may be longer than the request by up to the padding of the last byte,
         but no longer than that.
         """
-        if not hasattr(response, "registers" if is_register_func else "bits"):
+        if not hasattr(response, "registers") and not hasattr(response, "bits"):
             _LOGGER.error("Invalid response received from Device ID %d", device_id)
             return False
 
         wrong_count: bool = (
             len(response.registers) != read_count
             if is_register_func
-            else isinstance(response, (ReadCoilsResponse, ReadDiscreteInputsResponse))
+            else isinstance(response, (PDUreadCoils, PDUreadDiscreteInputs))
             and not read_count <= len(response.bits) <= _padded_bit_count(read_count)
         )
         if not wrong_count:
@@ -413,13 +414,13 @@ class GatewayClient(ModbusBaseClient):
         count: int,
         device_id: int,
         max_read_size: int,
-    ) -> ModbusPDU | None:
+    ) -> ModbusPdu | None:
         """Read registers or coils in batches based on max_read_size."""
         is_register_func: bool = func in [
             self.read_holding_registers,
             self.read_input_registers,
         ]
-        response: ModbusPDU | None = None
+        response: ModbusPdu | None = None
         remaining: int = count
         current_address: int = address
 
@@ -431,7 +432,7 @@ class GatewayClient(ModbusBaseClient):
 
         while remaining > 0:
             read_count: int = min(max_read_size, remaining)
-            temp_response: ModbusPDU = await func(
+            temp_response: ModbusPdu = await func(
                 address=current_address,
                 count=read_count,
                 device_id=device_id,
@@ -473,7 +474,7 @@ class GatewayClient(ModbusBaseClient):
         values: list[int],
         device_id: int,
         write_function: WriteFunction = WriteFunction.SINGLE,
-    ) -> ModbusPDU | None:
+    ) -> ModbusPdu | None:
         """Write values to Modbus registers.
 
         The write function is chosen from the number of values, unless
@@ -494,7 +495,7 @@ class GatewayClient(ModbusBaseClient):
 
     async def _write_single_register(
         self, address: int, value: int, device_id: int
-    ) -> ModbusPDU:
+    ) -> ModbusPdu:
         """Write a single value to a Modbus register.
 
         Falls back to preset multiple registers (FC 0x10) when the device does
@@ -508,7 +509,7 @@ class GatewayClient(ModbusBaseClient):
             device_id,
         )
         try:
-            result: ModbusPDU = await self.write_register(
+            result: ModbusPdu = await self.write_register(
                 address=address,
                 value=value,
                 device_id=device_id,
@@ -529,7 +530,7 @@ class GatewayClient(ModbusBaseClient):
 
     async def _write_single_register_unanswered(
         self, address: int, value: int, device_id: int, exc: Exception
-    ) -> ModbusPDU:
+    ) -> ModbusPdu:
         """Deal with a single-register write that never got an answer.
 
         A matching read-back is not proof that the write ran - the register may
@@ -555,7 +556,9 @@ class GatewayClient(ModbusBaseClient):
                 address,
                 exc,
             )
-            return WriteSingleRegisterResponse(address=address, registers=[value])
+            return PDUwriteSingleRegister(
+                is_request=False, dev_id=0, address=address, registers=[value]
+            )
         if applied is None:
             raise ModbusClientError(
                 f"No answer writing value {value} to address {address} ({exc}) and "
@@ -580,7 +583,7 @@ class GatewayClient(ModbusBaseClient):
         register between the write and this read.
         """
         try:
-            response: ModbusPDU = await self.read_holding_registers(
+            response: ModbusPdu = await self.read_holding_registers(
                 address=address, count=1, device_id=device_id
             )
         except ModbusException, TimeoutError:
@@ -594,7 +597,7 @@ class GatewayClient(ModbusBaseClient):
 
     async def _retry_single_with_multiple_registers(
         self, address: int, value: int, device_id: int, reason: str
-    ) -> ModbusPDU:
+    ) -> ModbusPdu:
         """Repeat a write that did not happen with preset multiple registers.
 
         Sent straight through `write_registers` rather than through
@@ -608,7 +611,7 @@ class GatewayClient(ModbusBaseClient):
             address,
             reason,
         )
-        result: ModbusPDU = await self.write_registers(
+        result: ModbusPdu = await self.write_registers(
             address=address,
             values=[value],
             device_id=device_id,
@@ -631,7 +634,7 @@ class GatewayClient(ModbusBaseClient):
 
     async def _write_multiple_registers(
         self, address: int, values: list[int], device_id: int
-    ) -> ModbusPDU:
+    ) -> ModbusPdu:
         """Write multiple values to Modbus registers."""
         _LOGGER.debug(
             "Attempting to write multiple values %s starting at address %d, "
@@ -640,7 +643,7 @@ class GatewayClient(ModbusBaseClient):
             address,
             device_id,
         )
-        result: ModbusPDU = await self.write_registers(
+        result: ModbusPdu = await self.write_registers(
             address=address,
             values=values,
             device_id=device_id,
@@ -651,7 +654,7 @@ class GatewayClient(ModbusBaseClient):
                 "Falling back to old method (individual write_register calls).",
                 result,
             )
-            fallback: ModbusPDU | None = await self._write_registers_individually(
+            fallback: ModbusPdu | None = await self._write_registers_individually(
                 address, values, device_id
             )
             return fallback if fallback is not None else result
@@ -660,12 +663,12 @@ class GatewayClient(ModbusBaseClient):
 
     async def _write_registers_individually(
         self, address: int, values: list[int], device_id: int
-    ) -> ModbusPDU | None:
+    ) -> ModbusPdu | None:
         """Fallback method to write multiple values to Modbus registers individually.
 
         Returns the first error PDU encountered, or the last successful one.
         """
-        result: ModbusPDU | None = None
+        result: ModbusPdu | None = None
         for i, value in enumerate(values):
             current_address = address + i
             _LOGGER.debug(
@@ -711,7 +714,7 @@ class GatewayClient(ModbusBaseClient):
         span_read_count: int = (
             entity.desc.register_count or 1 if count is None else count
         )
-        response: ModbusPDU | None = await self.read_data(
+        response: ModbusPdu | None = await self.read_data(
             func=self.read_holding_registers,
             address=read_address,
             count=span_read_count,
@@ -731,7 +734,7 @@ class GatewayClient(ModbusBaseClient):
         entity: ModbusContext,
         value: Any,
         write_function: WriteFunction,
-    ) -> ModbusPDU:
+    ) -> ModbusPdu:
         """Write a composite entity as one request per run of adjacent registers.
 
         Grouping the fields keeps the device from being left with a half updated
@@ -754,7 +757,7 @@ class GatewayClient(ModbusBaseClient):
 
         field_values: dict[str, Any] = CompositeConversion.to_field_values(desc, value)
         conversion: Conversion = Conversion(type(self))
-        pdu: ModbusPDU | None = None
+        pdu: ModbusPdu | None = None
         if desc.write_with:
             # A device may want the paired register rewritten together with the
             # field, e.g. a window's start and end in one request. The whole
@@ -836,7 +839,7 @@ class GatewayClient(ModbusBaseClient):
         device_id: int,
         write_function: WriteFunction,
         declared: WriteFunction | None,
-    ) -> ModbusPDU | None:
+    ) -> ModbusPdu | None:
         """Write the registers of one run, one request per register if asked.
 
         `declared` is what the composite asked for, and it wins over the
@@ -861,7 +864,7 @@ class GatewayClient(ModbusBaseClient):
         if declared == WriteFunction.MULTIPLE:
             return await self._write_multiple_registers(address, values, device_id)
 
-        pdu: ModbusPDU | None = None
+        pdu: ModbusPdu | None = None
         for offset, value in enumerate(values):
             pdu = await self._write_single_register(address + offset, value, device_id)
             if pdu.isError():
@@ -965,7 +968,7 @@ class GatewayClient(ModbusBaseClient):
         entity: ModbusContext,
         value: Any,
         write_function: WriteFunction,
-    ) -> ModbusPDU | None:
+    ) -> ModbusPdu | None:
         """Write one entity's value to its holding registers"""
         conversion = Conversion(type(self))
         if entity.desc.write_with:
@@ -1030,7 +1033,7 @@ class GatewayClient(ModbusBaseClient):
             write_function=write_function,
         )
 
-    async def _write_coil(self, entity: ModbusContext, value: Any) -> ModbusPDU:
+    async def _write_coil(self, entity: ModbusContext, value: Any) -> ModbusPdu:
         """Write one entity's value to its coil"""
         if not isinstance(value, bool):
             raise TypeError(
@@ -1047,14 +1050,14 @@ class GatewayClient(ModbusBaseClient):
         entity: ModbusContext,
         value: Any,
         write_function: WriteFunction = WriteFunction.SINGLE,
-    ) -> ModbusPDU | None:
+    ) -> ModbusPdu | None:
         """Writes data to Holding Registers or Coils.
 
         `write_function` is read from the config entry rather than stored on the
         client, because one client is shared by every entry pointing at the same
         gateway.
         """
-        pdu: ModbusPDU | None = None
+        pdu: ModbusPdu | None = None
         async with self.lock:
             # Not gated: a write is asked for by a person waiting for it, and the
             # only thing the outage gate does to a write is delay telling them it
@@ -1102,7 +1105,7 @@ class GatewayClient(ModbusBaseClient):
         entities: list[ModbusContext],
         max_read_size: int,
         policy: DevicePolicy | None = None,
-    ) -> dict[str, ModbusPDU]:
+    ) -> dict[str, ModbusPdu]:
         """Fetch all values for a single device id.
 
         Raises `ModbusNoResponseError`, carrying what was read before the device
@@ -1114,7 +1117,7 @@ class GatewayClient(ModbusBaseClient):
         holds is held for the length of one read at most, and a device behind this
         gateway that is awake keeps polling.
         """
-        data: dict[str, ModbusPDU] = {}
+        data: dict[str, ModbusPdu] = {}
         if not entities:
             return data
         device_id: int = entities[0].device_id
@@ -1122,7 +1125,7 @@ class GatewayClient(ModbusBaseClient):
         whole_device: bool = policy.whole_device if policy else True
         # One poll cycle, one answer per register range: entities that read the
         # same registers are answered from the same transaction.
-        cache: dict[ReadKey, ModbusPDU] = {}
+        cache: dict[ReadKey, ModbusPdu] = {}
         # What this cycle actually asked the device for, so an entity left out by
         # an early end is not counted as one the device failed to answer.
         asked: list[ModbusContext] = []
@@ -1168,7 +1171,7 @@ class GatewayClient(ModbusBaseClient):
         self,
         entity: ModbusContext,
         entities: list[ModbusContext],
-        data: dict[str, ModbusPDU],
+        data: dict[str, ModbusPdu],
         asked: list[ModbusContext],
         whole_device: bool,
         expected_offline: bool,
@@ -1212,8 +1215,8 @@ class GatewayClient(ModbusBaseClient):
         entities: list[ModbusContext],
         outage: _Outage,
         policy: DevicePolicy | None,
-        data: dict[str, ModbusPDU],
-        cache: dict[ReadKey, ModbusPDU],
+        data: dict[str, ModbusPdu],
+        cache: dict[ReadKey, ModbusPdu],
         max_read_size: int,
     ) -> ModbusContext | None:
         """Ask a device that is backing off whether it is back.
@@ -1305,7 +1308,7 @@ class GatewayClient(ModbusBaseClient):
         )
 
     def _report_unusable(
-        self, asked: list[ModbusContext], data: dict[str, ModbusPDU]
+        self, asked: list[ModbusContext], data: dict[str, ModbusPdu]
     ) -> None:
         """Warn about a device that answered some of this cycle and not others.
 
@@ -1332,14 +1335,14 @@ class GatewayClient(ModbusBaseClient):
 
     async def _read_once(
         self,
-        cache: dict[ReadKey, ModbusPDU],
+        cache: dict[ReadKey, ModbusPdu],
         func: Callable[..., Any],
         device_id: int,
         data_type: ModbusDataType,
         address: int,
         count: int,
         max_read_size: int,
-    ) -> ModbusPDU | None:
+    ) -> ModbusPdu | None:
         """Read one register range, at most once per poll cycle.
 
         Entities of one device often share a register: a time window whose start
@@ -1351,7 +1354,7 @@ class GatewayClient(ModbusBaseClient):
         device again rather than inheriting the failure.
         """
         key: ReadKey = (device_id, data_type, address, count)
-        cached: ModbusPDU | None = cache.get(key)
+        cached: ModbusPdu | None = cache.get(key)
         if cached is not None:
             _LOGGER.debug(
                 "Reusing registers %d-%d for device %d from this cycle",
@@ -1361,7 +1364,7 @@ class GatewayClient(ModbusBaseClient):
             )
             return cached
 
-        response: ModbusPDU | None = await self.read_data(
+        response: ModbusPdu | None = await self.read_data(
             func=func,
             address=address,
             count=count,
@@ -1377,8 +1380,8 @@ class GatewayClient(ModbusBaseClient):
         entity: ModbusContext,
         func: Callable[..., Any],
         max_read_size: int,
-        cache: dict[ReadKey, ModbusPDU],
-    ) -> ModbusPDU:
+        cache: dict[ReadKey, ModbusPdu],
+    ) -> ModbusPdu:
         """Read every run of adjacent registers a composite entity uses.
 
         Each run is read on its own, so the entity never asks for registers it
@@ -1391,15 +1394,15 @@ class GatewayClient(ModbusBaseClient):
             ModbusCompositeEntityDescription, entity.desc
         )
         registers: list[int] = [0] * (desc.register_count or 0)
-        response_class: type[ModbusPDU] = (
-            ReadHoldingRegistersResponse
+        response_class: type[PDUreadHoldingRegisters] | type[PDUreadInputRegisters] = (
+            PDUreadHoldingRegisters
             if desc.data_type == ModbusDataType.HOLDING_REGISTER
-            else ReadInputRegistersResponse
+            else PDUreadInputRegisters
         )
 
         for run in desc.runs:
             count: int = run[-1].end_address - run[0].address + 1
-            response: ModbusPDU | None = await self._read_once(
+            response: ModbusPdu | None = await self._read_once(
                 cache,
                 func,
                 entity.device_id,
@@ -1427,7 +1430,7 @@ class GatewayClient(ModbusBaseClient):
             desc.register_count,
             registers,
         )
-        return response_class(registers=registers)
+        return response_class(is_request=False, dev_id=0, registers=registers)
 
     def _log_unusable_response(
         self, entity: ModbusContext, err: Exception | None = None
@@ -1447,9 +1450,9 @@ class GatewayClient(ModbusBaseClient):
     async def _process_entity(
         self,
         entity: ModbusContext,
-        data: dict[str, ModbusPDU],
+        data: dict[str, ModbusPdu],
         max_read_size: int,
-        cache: dict[ReadKey, ModbusPDU],
+        cache: dict[ReadKey, ModbusPdu],
     ) -> bool:
         """Read one entity, reporting whether the device is still answering.
 
@@ -1472,7 +1475,7 @@ class GatewayClient(ModbusBaseClient):
             raise ValueError("Invalid register count")
 
         try:
-            modbus_response: ModbusPDU | None
+            modbus_response: ModbusPdu | None
             if isinstance(entity.desc, ModbusCompositeEntityDescription):
                 modbus_response = await self._read_composite_runs(
                     entity, func, max_read_size, cache

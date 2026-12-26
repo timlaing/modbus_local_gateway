@@ -5,11 +5,12 @@ import logging
 from typing import Any
 
 from pymodbus.client.mixin import ModbusClientMixin
-from pymodbus.pdu import ModbusPDU
-from pymodbus.pdu.bit_message import ReadCoilsResponse, ReadDiscreteInputsResponse
-from pymodbus.pdu.register_message import (
-    ReadHoldingRegistersResponse,
-    ReadInputRegistersResponse,
+from pymodbus.pdu import ModbusPdu
+from pymodbus.pdu.data_message import (
+    PDUreadCoils,
+    PDUreadDiscreteInputs,
+    PDUreadHoldingRegisters,
+    PDUreadInputRegisters,
 )
 
 from .entity_management.base import (
@@ -46,10 +47,10 @@ class ValueUnavailable(Exception):
 class Conversion:
     """Register conversion class"""
 
-    def __init__(self, client: type[ModbusClientMixin[Awaitable[ModbusPDU]]]) -> None:
+    def __init__(self, client: type[ModbusClientMixin[Awaitable[ModbusPdu]]]) -> None:
         # Only the mixin's register conversions are used here, so any client -
         # over the network or through a serial proxy port - can be converted.
-        self.client: type[ModbusClientMixin[Awaitable[ModbusPDU]]] = client
+        self.client: type[ModbusClientMixin[Awaitable[ModbusPdu]]] = client
 
     def _swap_registers(
         self, registers: Sequence[int], desc: ModbusEntityDescription
@@ -343,7 +344,7 @@ class Conversion:
         )
 
     def convert_from_response(
-        self, desc: ModbusEntityDescription, response: ModbusPDU
+        self, desc: ModbusEntityDescription, response: ModbusPdu
     ) -> str | float | int | bool | None:
         """Entry point for conversion from response (registers or bits)"""
         if desc.data_type in [
@@ -358,12 +359,10 @@ class Conversion:
         raise ValueError("Invalid data type")
 
     def _convert_from_register_response(
-        self, desc: ModbusEntityDescription, response: ModbusPDU
+        self, desc: ModbusEntityDescription, response: ModbusPdu
     ) -> str | float | int | None:
         """Convert from register response"""
-        if not isinstance(
-            response, (ReadHoldingRegistersResponse, ReadInputRegistersResponse)
-        ):
+        if not isinstance(response, (PDUreadHoldingRegisters, PDUreadInputRegisters)):
             raise TypeError("Invalid response type for register")
 
         registers: list[int] = self._swap_registers(response.registers, desc)
@@ -378,15 +377,15 @@ class Conversion:
 
         return self._convert_to_decimal(registers, desc)
 
-    def _convert_from_coil_response(self, response: ModbusPDU) -> bool:
+    def _convert_from_coil_response(self, response: ModbusPdu) -> bool:
         """Convert from coil response"""
-        if not isinstance(response, ReadCoilsResponse):
+        if not isinstance(response, PDUreadCoils):
             raise TypeError("Invalid response type for coil")
         return response.bits[0]  # Single bit for single entity
 
-    def _convert_from_discrete_input_response(self, response: ModbusPDU) -> bool:
+    def _convert_from_discrete_input_response(self, response: ModbusPdu) -> bool:
         """Convert from discrete input response"""
-        if not isinstance(response, ReadDiscreteInputsResponse):
+        if not isinstance(response, PDUreadDiscreteInputs):
             raise TypeError("Invalid response type for discrete input")
         return response.bits[0]  # Single bit for single entity
 

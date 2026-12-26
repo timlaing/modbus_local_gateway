@@ -7,9 +7,9 @@ from zoneinfo import ZoneInfo
 
 from homeassistant.util import dt as dt_util
 from pymodbus.client import AsyncModbusTcpClient
-from pymodbus.pdu.register_message import (
-    ReadHoldingRegistersResponse,
-    ReadInputRegistersResponse,
+from pymodbus.pdu.data_message import (
+    PDUreadHoldingRegisters,
+    PDUreadInputRegisters,
 )
 import pytest
 
@@ -73,7 +73,9 @@ def test_from_registers_datetime(conversion: Conversion) -> None:
 
     value = CompositeConversion.from_registers(
         desc,
-        ReadHoldingRegistersResponse(registers=[26, 9, 22, 16, 30, 5]),
+        PDUreadHoldingRegisters(
+            is_request=False, dev_id=0, registers=[26, 9, 22, 16, 30, 5]
+        ),
         conversion,
     )
 
@@ -90,7 +92,9 @@ def test_from_registers_without_second(conversion: Conversion) -> None:
 
     value = CompositeConversion.from_registers(
         desc,
-        ReadHoldingRegistersResponse(registers=[26, 9, 22, 16, 30]),
+        PDUreadHoldingRegisters(
+            is_request=False, dev_id=0, registers=[26, 9, 22, 16, 30]
+        ),
         conversion,
     )
 
@@ -114,7 +118,9 @@ def test_from_registers_with_gap(conversion: Conversion) -> None:
 
     value = CompositeConversion.from_registers(
         desc,
-        ReadHoldingRegistersResponse(registers=[26, 9, 22] + [0] * 12 + [16, 30, 5]),
+        PDUreadHoldingRegisters(
+            is_request=False, dev_id=0, registers=[26, 9, 22] + [0] * 12 + [16, 30, 5]
+        ),
         conversion,
     )
 
@@ -129,7 +135,9 @@ def test_from_registers_input_register(conversion: Conversion) -> None:
 
     value = CompositeConversion.from_registers(
         desc,
-        ReadInputRegistersResponse(registers=[26, 9, 22, 16, 30, 5]),
+        PDUreadInputRegisters(
+            is_request=False, dev_id=0, registers=[26, 9, 22, 16, 30, 5]
+        ),
         conversion,
     )
 
@@ -147,7 +155,7 @@ def test_from_registers_date(conversion: Conversion) -> None:
 
     value = CompositeConversion.from_registers(
         desc,
-        ReadHoldingRegistersResponse(registers=[26, 9, 22]),
+        PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[26, 9, 22]),
         conversion,
     )
 
@@ -164,7 +172,9 @@ def test_from_registers_time(conversion: Conversion) -> None:
     )
 
     value = CompositeConversion.from_registers(
-        desc, ReadHoldingRegistersResponse(registers=[16, 30, 5]), conversion
+        desc,
+        PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[16, 30, 5]),
+        conversion,
     )
 
     assert value == time(16, 30, 5)
@@ -175,7 +185,9 @@ def test_from_registers_unavailable_value(conversion: Conversion) -> None:
     """A field the device marks unavailable leaves the entity unavailable"""
     desc = make_description(fields=(("year", 45), ("month", 46), ("day", 47)))
 
-    response = ReadHoldingRegistersResponse(registers=[26, 65535, 47])
+    response = PDUreadHoldingRegisters(
+        is_request=False, dev_id=0, registers=[26, 65535, 47]
+    )
 
     with pytest.raises(ValueUnavailable):
         CompositeConversion.from_registers(desc, response, conversion)
@@ -185,7 +197,9 @@ def test_from_registers_impossible_value(conversion: Conversion) -> None:
     """Fields that cannot form a real date leave the entity unavailable"""
     desc = make_description(fields=(("year", 45), ("month", 46), ("day", 47)))
 
-    response = ReadHoldingRegistersResponse(registers=[26, 13, 47])
+    response = PDUreadHoldingRegisters(
+        is_request=False, dev_id=0, registers=[26, 13, 47]
+    )
 
     with pytest.raises(ValueUnavailable):
         CompositeConversion.from_registers(desc, response, conversion)
@@ -195,7 +209,7 @@ def test_from_registers_missing_registers(conversion: Conversion) -> None:
     """A response too short for a field leaves the entity unavailable"""
     desc = make_description(fields=(("year", 45), ("month", 46), ("day", 47)))
 
-    response = ReadHoldingRegistersResponse(registers=[26, 9])
+    response = PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[26, 9])
 
     with pytest.raises(ValueUnavailable):
         CompositeConversion.from_registers(desc, response, conversion)
@@ -214,7 +228,9 @@ def test_from_registers_string_field(conversion: Conversion) -> None:
         ),
     )
 
-    response = ReadHoldingRegistersResponse(registers=[0x3031, 0x3233])
+    response = PDUreadHoldingRegisters(
+        is_request=False, dev_id=0, registers=[0x3031, 0x3233]
+    )
 
     with pytest.raises(ValueUnavailable):
         CompositeConversion.from_registers(desc, response, conversion)
@@ -349,7 +365,7 @@ def test_from_registers_bit_fields(conversion: Conversion) -> None:
 
     value = CompositeConversion.from_registers(
         desc,
-        ReadHoldingRegistersResponse(registers=[(9 << 8) | 0]),
+        PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[(9 << 8) | 0]),
         conversion,
     )
 
@@ -363,7 +379,9 @@ def test_from_registers_bit_fields_keep_mode_and_enable(conversion: Conversion) 
     word = (1 << 15) | (2 << 13) | (22 << 8) | 45
 
     value = CompositeConversion.from_registers(
-        desc, ReadHoldingRegistersResponse(registers=[word]), conversion
+        desc,
+        PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[word]),
+        conversion,
     )
 
     assert isinstance(value, time)
@@ -374,7 +392,9 @@ def test_from_registers_bit_field_unavailable(conversion: Conversion) -> None:
     """A sentinel inside the bits makes the whole composite unavailable"""
     desc = _packed_time_description()
 
-    response = ReadHoldingRegistersResponse(registers=[(9 << 8) | 0x3C])
+    response = PDUreadHoldingRegisters(
+        is_request=False, dev_id=0, registers=[(9 << 8) | 0x3C]
+    )
 
     with pytest.raises(ValueUnavailable):
         CompositeConversion.from_registers(desc, response, conversion)
@@ -398,7 +418,9 @@ def test_from_registers_bit_field_with_offset(conversion: Conversion) -> None:
     )
 
     value = CompositeConversion.from_registers(
-        desc, ReadHoldingRegistersResponse(registers=[26, 9, 22]), conversion
+        desc,
+        PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[26, 9, 22]),
+        conversion,
     )
 
     assert isinstance(value, date)

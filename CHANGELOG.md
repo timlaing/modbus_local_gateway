@@ -30,13 +30,12 @@ custom integrations. Pre-releases are not listed here.
 
 ### Dependencies
 
-- Pin `pymodbus` below `3.17.0` (excluding `3.16.0`) and keep the pylint false
-  positive silenced on pymodbus's `device` keyword in
-  `modbus_test_client/test.py`. This retains the guard from
-  [#454](https://github.com/timlaing/modbus_local_gateway/pull/454) and reverts
-  the relaxation in [#458](https://github.com/timlaing/modbus_local_gateway/pull/458)
-  until the 3.17 API migration in
-  [#456](https://github.com/timlaing/modbus_local_gateway/pull/456) is merged.
+- Align `pymodbus` with the `3.17.0` version pinned by Home Assistant's dev
+  branch: migrate to the renamed `ModbusPdu` / `PDUread*` / `PDUwrite*` /
+  `PDUexception` classes, the new `is_request`/`dev_id` PDU arguments,
+  `framer.base` imports, `intern_decode` in the out-of-order frame walk, and
+  `device_id` on client calls
+  ([#455](https://github.com/timlaing/modbus_local_gateway/issues/455)).
 - Keep `habluetooth` below `8` for
   `pytest-homeassistant-custom-component` 0.13.375, which uses
   `habluetooth.util.recover_adapter` removed in newer releases; this retains

@@ -18,7 +18,7 @@ import logging
 from typing import Protocol, cast
 
 from pymodbus.client import ModbusBaseClient
-from pymodbus.framer import FramerType
+from pymodbus.framer.base import FramerType
 from pymodbus.transport import CommParams, CommType
 
 from .const import (

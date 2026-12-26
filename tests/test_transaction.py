@@ -6,7 +6,7 @@ from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 from pymodbus.exceptions import ModbusIOException
-from pymodbus.pdu.pdu import ModbusPDU
+from pymodbus.pdu import ModbusPdu
 from pymodbus.transport import CommParams, CommType
 from pymodbus.transport.serialtransport import (
     create_serial_connection as pymodbus_create_serial_connection,
@@ -34,7 +34,7 @@ async def test_pdu_send() -> None:
         trace_pdu=None,
     )
     mock_transaction_manager.recv_buffer = b"initial_data"
-    mock_pdu = MagicMock(spec=ModbusPDU)
+    mock_pdu = MagicMock(spec=ModbusPdu)
     mock_addr = ("127.0.0.1", 502)
 
     with patch(
@@ -128,7 +128,7 @@ async def test_callback_data_counts_a_frame_nobody_waited_for() -> None:
     ctx = cast(MyTransactionManager, client.ctx)
     ctx.request_dev_id = 1
     ctx.request_transaction_id = 5
-    ctx.response_future.set_result(None)
+    ctx.response_future.set_result(MagicMock(spec=ModbusPdu))
 
     ctx.callback_data(_socket_frame(tid=5))
 

@@ -1,7 +1,7 @@
 """Constants for the Modbus Local Gateway integration."""
 
 from homeassistant.const import CONF_FILENAME, Platform
-from pymodbus.framer import FramerType
+from pymodbus.framer.base import FramerType
 
 from .entity_management.const import WriteFunction
 
