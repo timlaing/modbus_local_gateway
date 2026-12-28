@@ -36,6 +36,7 @@ async def test_setup_entry(hass: HomeAssistant) -> None:
     entry = mock_gateway_entry(host="127.0.0.1", port=1234, filename="test.yaml")
     callback = MagicMock()
     coordinator = AsyncMock()
+    coordinator.config_entry = entry
     gw_dev = MagicMock()
     type(coordinator).gateway_device = PropertyMock(return_value=gw_dev)
     identifiers = PropertyMock()

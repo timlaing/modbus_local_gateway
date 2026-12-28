@@ -495,7 +495,7 @@ async def test_async_update_if_not_in_progress_locked(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Test _async_update_if_not_in_progress does nothing if lock is held."""
-    coordinator = AsyncMock()
+    coordinator = AsyncMock(config_entry=None)
     coordinator.async_update_entity = AsyncMock()
     ctx = ModbusContext(
         1,
@@ -529,7 +529,7 @@ async def test_a_read_that_arrives_during_one_is_skipped_without_waiting(
     the read holding the lock was about to publish it. What holding the lock is,
     is a read of this entity, so there is nothing to wait for.
     """
-    coordinator = AsyncMock()
+    coordinator = AsyncMock(config_entry=None)
     in_flight = asyncio.Event()
     reads: list[str] = []
 
@@ -582,7 +582,7 @@ async def test_the_lock_is_released_when_a_read_of_the_entity_finishes() -> None
     nothing can end up holding it on behalf of nobody - the entity keeps reading
     on every cycle after a skipped one.
     """
-    coordinator = AsyncMock()
+    coordinator = AsyncMock(config_entry=None)
     ctx = ModbusContext(
         1,
         ModbusSensorEntityDescription(
