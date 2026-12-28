@@ -31,6 +31,7 @@ from custom_components.modbus_local_gateway.coordinator import (
     ModbusCoordinator,
     ModbusCoordinatorEntity,
     async_restore_legacy_entity_ids,
+    get_entity_id_prefix,
     get_legacy_entity_id,
 )
 from custom_components.modbus_local_gateway.entity_management.base import (
@@ -432,3 +433,42 @@ async def test_a_camel_case_key_does_not_change_the_unique_id(
     )
 
     assert entity.unique_id == "test-1-GridFirstStopSOC"
+
+
+def test_get_entity_id_prefix_and_legacy_recognition() -> None:
+    """Old prefixes stay recognisable even though new ones are slugified."""
+    host = "fe80::1234%eth0"
+    assert get_entity_id_prefix(host) == "fe801234_eth0"
+    assert (
+        get_legacy_entity_id("sensor.fe801234%eth0_firmware_version", host)
+        == "sensor.firmware_version"
+    )
+
+
+@pytest.mark.asyncio
+async def test_ha_turns_a_raw_suggestion_into_a_slug_before_persisting(
+    hass: HomeAssistant,
+) -> None:
+    """#448's warning is for the raw suggestion, never for a persisted entity id.
+
+    Home Assistant's EntityPlatform passes the integration's invalid
+    `entity.entity_id` as `suggested_object_id` (and warns about it), but the
+    entity registry turns it into a slug before writing the registry entry. So
+    no affected release can leave a `%` in a registered entity id, and there is
+    nothing to repair on upgrade.
+    """
+    entry = mock_gateway_entry(host="fe80::1234%eth0", legacy_entity_ids=False)
+    entry.add_to_hass(hass)
+    raw_suggestion = "fe801234%eth0_firmware_version"
+    assert not valid_entity_id(f"sensor.{raw_suggestion}")
+
+    registered = er.async_get(hass).async_get_or_create(
+        Platform.SENSOR,
+        DOMAIN,
+        "test-1-firmware_version",
+        config_entry=entry,
+        suggested_object_id=raw_suggestion,
+    )
+
+    assert registered.entity_id == "sensor.fe801234_eth0_firmware_version"
+    assert valid_entity_id(registered.entity_id)

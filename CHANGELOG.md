@@ -9,6 +9,24 @@ Releases up to `v2.0.0` follow SemVer. From `2025.3.1` on, versions are
 CalVer (`YYYY.M.PATCH`) because Home Assistant expects date-based versions for
 custom integrations. Pre-releases are not listed here.
 
+## [Unreleased]
+
+### Fixed
+
+- **IPv6 entity ids with a scope id**: the host prefix of new entities is now
+  slugified, so a link-local address such as `fe80::1%eth0` produces
+  `fe801_eth0_<key>` instead of a suggestion containing `%`, which Home
+  Assistant warns about and stops accepting in 2027.2.0. All prefixes that were
+  already valid stay unchanged, and no existing entity is renamed
+  ([#448](https://github.com/timlaing/modbus_local_gateway/issues/448)).
+
+### Dependencies
+
+- Pin `pymodbus` below `3.17.0` while its `ModbusPDU` / `pymodbus.pdu.*` API
+  changes are incompatible with this integration; cap `habluetooth` below `8`
+  for `pytest-homeassistant-custom-component` 0.13.375; silence a pylint false
+  positive on pymodbus's `device` keyword in `modbus_test_client/test.py`.
+
 ## [v2026.12.2] - 2026-12-15
 
 ### Maintenance
