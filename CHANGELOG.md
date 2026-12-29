@@ -9,7 +9,7 @@ Releases up to `v2.0.0` follow SemVer. From `2025.3.1` on, versions are
 CalVer (`YYYY.M.PATCH`) because Home Assistant expects date-based versions for
 custom integrations. Pre-releases are not listed here.
 
-## [Unreleased]
+## [v2026.12.3] - 2026-12-29
 
 ### Fixed
 
@@ -18,14 +18,35 @@ custom integrations. Pre-releases are not listed here.
   `fe801_eth0_<key>` instead of a suggestion containing `%`, which Home
   Assistant warns about and stops accepting in 2027.2.0. All prefixes that were
   already valid stay unchanged, and no existing entity is renamed
-  ([#448](https://github.com/timlaing/modbus_local_gateway/issues/448)).
+  ([#448](https://github.com/timlaing/modbus_local_gateway/issues/448),
+  [#454](https://github.com/timlaing/modbus_local_gateway/pull/454)).
+
+### Maintenance
+
+- Bump `release-drafter/release-drafter` from `7.11.0` to `8.0.0`
+  ([#450](https://github.com/timlaing/modbus_local_gateway/pull/450)).
+- Bump `SonarSource/sonarqube-scan-action` from `8` to `9`
+  ([#444](https://github.com/timlaing/modbus_local_gateway/pull/444)).
 
 ### Dependencies
 
-- Pin `pymodbus` below `3.17.0` while its `ModbusPDU` / `pymodbus.pdu.*` API
-  changes are incompatible with this integration; cap `habluetooth` below `8`
-  for `pytest-homeassistant-custom-component` 0.13.375; silence a pylint false
-  positive on pymodbus's `device` keyword in `modbus_test_client/test.py`.
+- Pin `pymodbus` below `3.17.0` (excluding `3.16.0`) and keep the pylint false
+  positive silenced on pymodbus's `device` keyword in
+  `modbus_test_client/test.py`. This retains the guard from
+  [#454](https://github.com/timlaing/modbus_local_gateway/pull/454) and reverts
+  the relaxation in [#458](https://github.com/timlaing/modbus_local_gateway/pull/458)
+  until the 3.17 API migration in
+  [#456](https://github.com/timlaing/modbus_local_gateway/pull/456) is merged.
+- Cap `habluetooth` below `11` for
+  `pytest-homeassistant-custom-component` 0.13.375, which uses
+  `habluetooth.util.recover_adapter` removed in `habluetooth` 10
+  ([#457](https://github.com/timlaing/modbus_local_gateway/pull/457)).
+- ruff: `0.17.7` → `0.17.8`
+  ([#451](https://github.com/timlaing/modbus_local_gateway/pull/451)).
+- tox: `4.68.3` → `4.69.0` → `4.69.1` → `4.71.1`
+  ([#446](https://github.com/timlaing/modbus_local_gateway/pull/446),
+  [#447](https://github.com/timlaing/modbus_local_gateway/pull/447),
+  [#453](https://github.com/timlaing/modbus_local_gateway/pull/453)).
 
 ## [v2026.12.2] - 2026-12-15
 
