@@ -37,10 +37,13 @@ custom integrations. Pre-releases are not listed here.
   the relaxation in [#458](https://github.com/timlaing/modbus_local_gateway/pull/458)
   until the 3.17 API migration in
   [#456](https://github.com/timlaing/modbus_local_gateway/pull/456) is merged.
-- Cap `habluetooth` below `11` for
+- Keep `habluetooth` below `8` for
   `pytest-homeassistant-custom-component` 0.13.375, which uses
-  `habluetooth.util.recover_adapter` removed in `habluetooth` 10
-  ([#457](https://github.com/timlaing/modbus_local_gateway/pull/457)).
+  `habluetooth.util.recover_adapter` removed in newer releases; this retains
+  the guard from [#454](https://github.com/timlaing/modbus_local_gateway/pull/454)
+  and defers the relaxation in
+  [#457](https://github.com/timlaing/modbus_local_gateway/pull/457) until the
+  test harness is updated.
 - ruff: `0.17.7` → `0.17.8`
   ([#451](https://github.com/timlaing/modbus_local_gateway/pull/451)).
 - tox: `4.68.3` → `4.69.0` → `4.69.1` → `4.71.1`
