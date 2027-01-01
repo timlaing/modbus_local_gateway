@@ -72,7 +72,7 @@
     },
     "error": {
       "Gateway connection": "Cannot connect to the gateway",
-      "already_configured": "This gateway is already configured",
+      "already_configured": "[%key:component::modbus_local_gateway::config::abort::already_configured%]",
       "cannot_connect": "The AUX-2 port could not be opened. Check that the device is turned on and adopted in Home Assistant.",
       "no_proxy_ports": "No AUX-2 serial ports were found. Connect the Home Assistant Connect AUX-2 and adopt it in Home Assistant first.",
       "port_busy": "The AUX-2 port is already in use. Close whatever else holds it open and try again.",
