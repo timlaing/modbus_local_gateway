@@ -1,0 +1,144 @@
+# ==============================================================================
+# WAVESHARE MODBUS POE ETH RELAY C CONFIGURATION
+#
+# Notes: Hardware set to "Multi-host non-storage type" via Web UI.
+#        Operating on Port 502, Slave ID 1
+# ==============================================================================
+
+device:
+  manufacturer: Waveshare
+  model: "Modbus POE ETH Relay C"
+
+read_write_boolean:
+  relay_1:
+    address: 0
+    name: "Relay 1"
+    control: switch
+  relay_2:
+    address: 1
+    name: "Relay 2"
+    control: switch
+  relay_3:
+    address: 2
+    name: "Relay 3"
+    control: switch
+  relay_4:
+    address: 3
+    name: "Relay 4"
+    control: switch
+  relay_5:
+    address: 4
+    name: "Relay 5"
+    control: switch
+  relay_6:
+    address: 5
+    name: "Relay 6"
+    control: switch
+  relay_7:
+    address: 6
+    name: "Relay 7"
+    control: switch
+  relay_8:
+    address: 7
+    name: "Relay 8"
+    control: switch
+
+read_only_boolean:
+  input_1:
+    address: 0
+    name: "Input 1"
+  input_2:
+    address: 1
+    name: "Input 2"
+  input_3:
+    address: 2
+    name: "Input 3"
+  input_4:
+    address: 3
+    name: "Input 4"
+  input_5:
+    address: 4
+    name: "Input 5"
+  input_6:
+    address: 5
+    name: "Input 6"
+  input_7:
+    address: 6
+    name: "Input 7"
+  input_8:
+    address: 7
+    name: "Input 8"
+
+read_write_word:
+  mode_1:
+    address: 4096
+    name: "Relay 1 Mode"
+    control: select
+    options:
+      0: "Normal"
+      1: "Linkage"
+      2: "Toggle"
+      3: "Edge Trigger"
+  mode_2:
+    address: 4097
+    name: "Relay 2 Mode"
+    control: select
+    options:
+      0: "Normal"
+      1: "Linkage"
+      2: "Toggle"
+      3: "Edge Trigger"
+  mode_3:
+    address: 4098
+    name: "Relay 3 Mode"
+    control: select
+    options:
+      0: "Normal"
+      1: "Linkage"
+      2: "Toggle"
+      3: "Edge Trigger"
+  mode_4:
+    address: 4099
+    name: "Relay 4 Mode"
+    control: select
+    options:
+      0: "Normal"
+      1: "Linkage"
+      2: "Toggle"
+      3: "Edge Trigger"
+  mode_5:
+    address: 4100
+    name: "Relay 5 Mode"
+    control: select
+    options:
+      0: "Normal"
+      1: "Linkage"
+      2: "Toggle"
+      3: "Edge Trigger"
+  mode_6:
+    address: 4101
+    name: "Relay 6 Mode"
+    control: select
+    options:
+      0: "Normal"
+      1: "Linkage"
+      2: "Toggle"
+      3: "Edge Trigger"
+  mode_7:
+    address: 4102
+    name: "Relay 7 Mode"
+    control: select
+    options:
+      0: "Normal"
+      1: "Linkage"
+      2: "Toggle"
+      3: "Edge Trigger"
+  mode_8:
+    address: 4103
+    name: "Relay 8 Mode"
+    control: select
+    options:
+      0: "Normal"
+      1: "Linkage"
+      2: "Toggle"
+      3: "Edge Trigger"
