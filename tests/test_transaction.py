@@ -136,6 +136,42 @@ async def test_callback_data_counts_mismatched_frame_with_invalid_pdu() -> None:
 
 
 @pytest.mark.asyncio
+async def test_callback_data_stops_scan_on_matched_unknown_function_code() -> None:
+    """A matched frame with unknown PDU stops scanning before later frames"""
+    client = AsyncModbusTcpClientGateway(host="localhost")
+    ctx = cast(MyTransactionManager, client.ctx)
+    ctx.request_dev_id = 1
+    ctx.request_transaction_id = 5
+    ctx.response_future.set_result(MagicMock(spec=ModbusPdu))
+
+    with pytest.raises(ModbusIOException):
+        ctx.callback_data(
+            _socket_frame(tid=5, fc=99, payload=b"\x01") + _socket_frame(tid=5)
+        )
+
+    assert ctx.unsolicited_frames == 0
+    assert ctx.mismatched_frames == 0
+
+
+@pytest.mark.asyncio
+async def test_callback_data_stops_scan_on_matched_invalid_pdu_size() -> None:
+    """A matched frame with invalid PDU size stops scanning before later frames"""
+    client = AsyncModbusTcpClientGateway(host="localhost")
+    ctx = cast(MyTransactionManager, client.ctx)
+    ctx.request_dev_id = 1
+    ctx.request_transaction_id = 5
+    ctx.response_future.set_result(MagicMock(spec=ModbusPdu))
+
+    with pytest.raises(ModbusIOException):
+        ctx.callback_data(
+            _socket_frame(tid=5, fc=3, payload=b"\x02\x00") + _socket_frame(tid=5)
+        )
+
+    assert ctx.unsolicited_frames == 0
+    assert ctx.mismatched_frames == 0
+
+
+@pytest.mark.asyncio
 async def test_callback_data_counts_a_frame_nobody_waited_for() -> None:
     """An answer with no request in flight marks the gateway desynced"""
     client = AsyncModbusTcpClientGateway(host="localhost")

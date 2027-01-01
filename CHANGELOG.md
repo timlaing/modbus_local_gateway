@@ -23,6 +23,7 @@ custom integrations. Pre-releases are not listed here.
 
 ### Maintenance
 
+- Require Home Assistant 2027.1.0 or newer.
 - Bump `release-drafter/release-drafter` from `7.11.0` to `8.0.0`
   ([#450](https://github.com/timlaing/modbus_local_gateway/pull/450)).
 - Bump `SonarSource/sonarqube-scan-action` from `8` to `9`
