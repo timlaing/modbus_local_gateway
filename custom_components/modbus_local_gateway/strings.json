@@ -60,19 +60,19 @@
         "data": {
           "host": "[%key:common::config_flow::data::host%]",
           "port": "[%key:common::config_flow::data::port%]",
-          "connection_type": "Connection type",
-          "legacy_entity_ids": "Use the pre 2026.02.0 entity ids",
-          "restore_entity_ids": "Restore entity ids of this integration"
+          "connection_type": "[%key:component::modbus_local_gateway::config::step::network::data::connection_type%]",
+          "legacy_entity_ids": "[%key:component::modbus_local_gateway::config::step::network::data::legacy_entity_ids%]",
+          "restore_entity_ids": "[%key:component::modbus_local_gateway::config::step::network::data::restore_entity_ids%]"
         },
         "data_description": {
-          "legacy_entity_ids": "Only applies to entities created from now on. Existing entity ids are never changed by this integration.",
-          "restore_entity_ids": "Moves the entities this integration named after the gateway host back onto the entity id they had before that prefix existed. Renaming entity ids breaks the automations and dashboards using them, so this only happens when you ask for it."
+          "legacy_entity_ids": "[%key:component::modbus_local_gateway::config::step::network::data_description::legacy_entity_ids%]",
+          "restore_entity_ids": "[%key:component::modbus_local_gateway::config::step::network::data_description::restore_entity_ids%]"
         }
       }
     },
     "error": {
       "Gateway connection": "Cannot connect to the gateway",
-      "already_configured": "This gateway is already configured",
+      "already_configured": "[%key:component::modbus_local_gateway::config::abort::already_configured%]",
       "cannot_connect": "The AUX-2 port could not be opened. Check that the device is turned on and adopted in Home Assistant.",
       "no_proxy_ports": "No AUX-2 serial ports were found. Connect the Home Assistant Connect AUX-2 and adopt it in Home Assistant first.",
       "port_busy": "The AUX-2 port is already in use. Close whatever else holds it open and try again.",

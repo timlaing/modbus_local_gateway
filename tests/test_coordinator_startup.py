@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from pymodbus.pdu.pdu import ModbusPDU
+from pymodbus.pdu import ModbusPdu
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -280,7 +280,7 @@ async def test_a_device_that_stops_answering_keeps_what_it_sent(
     future.set_result({})
     cast(Any, coordinator.client).update_device.return_value = future
 
-    partial: dict[str, ModbusPDU] = {"first": cast(ModbusPDU, MagicMock())}
+    partial: dict[str, ModbusPdu] = {"first": cast(ModbusPdu, MagicMock())}
     cast(Any, coordinator.client).update_device = AsyncMock(
         side_effect=ModbusNoResponseError("went quiet", partial=partial)
     )

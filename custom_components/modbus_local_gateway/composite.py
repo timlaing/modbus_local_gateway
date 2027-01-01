@@ -14,10 +14,10 @@ import logging
 from typing import Any
 
 from homeassistant.util import dt as dt_util
-from pymodbus.pdu.pdu import ModbusPDU
-from pymodbus.pdu.register_message import (
-    ReadHoldingRegistersResponse,
-    ReadInputRegistersResponse,
+from pymodbus.pdu import ModbusPdu
+from pymodbus.pdu.data_message import (
+    PDUreadHoldingRegisters,
+    PDUreadInputRegisters,
 )
 
 from .conversion import Conversion, ValueUnavailable
@@ -36,7 +36,7 @@ class CompositeConversion:
     @staticmethod
     def from_registers(
         desc: ModbusCompositeEntityDescription,
-        response: ModbusPDU,
+        response: ModbusPdu,
         conversion: Conversion,
     ) -> date | time | datetime:
         """Assemble the registers read for `desc` into one local value.
@@ -85,14 +85,14 @@ class CompositeConversion:
         conversion: Conversion,
     ) -> int:
         """Convert one field's registers to the whole number the field means"""
-        response_class: type[ModbusPDU] = (
-            ReadHoldingRegistersResponse
+        response_class: type[PDUreadHoldingRegisters] | type[PDUreadInputRegisters] = (
+            PDUreadHoldingRegisters
             if desc.data_type == ModbusDataType.HOLDING_REGISTER
-            else ReadInputRegistersResponse
+            else PDUreadInputRegisters
         )
         converted: Any = conversion.convert_from_response(
             desc=field.as_entity_description(desc.data_type),
-            response=response_class(registers=registers),
+            response=response_class(is_request=False, dev_id=0, registers=registers),
         )
         if isinstance(converted, bool) or not isinstance(converted, (int, float)):
             raise ValueUnavailable(

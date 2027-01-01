@@ -13,7 +13,7 @@ from homeassistant.components.sensor.const import (
 )
 from homeassistant.core import HomeAssistant
 from pymodbus.client.mixin import ModbusClientMixin
-from pymodbus.pdu.register_message import ReadInputRegistersResponse
+from pymodbus.pdu.data_message import PDUreadInputRegisters
 import pytest
 import yaml
 
@@ -686,7 +686,10 @@ def test_growatt_ipf_remains_raw(filename: str) -> None:
     for raw in (0, 8000, 10000, 18000, 20000):
         assert (
             conversion.convert_from_response(
-                response=ReadInputRegistersResponse(registers=[raw]), desc=entity
+                response=PDUreadInputRegisters(
+                    is_request=False, dev_id=0, registers=[raw]
+                ),
+                desc=entity,
             )
             == raw
         )

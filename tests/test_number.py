@@ -35,6 +35,7 @@ async def test_setup_entry(hass: HomeAssistant) -> None:
     entry = mock_gateway_entry(host="127.0.0.1", port=1234, filename="test.yaml")
     callback = MagicMock()
     coordinator = AsyncMock()
+    coordinator.config_entry = entry
     gw_dev = MagicMock()
     type(coordinator).gateway_device = PropertyMock(return_value=gw_dev)
     identifiers = PropertyMock()
@@ -236,7 +237,7 @@ async def test_async_set_native_value_reads_back() -> None:
     """
     coordinator = MagicMock(spec=ModbusCoordinator)
     coordinator.client = AsyncMock()
-    coordinator.config_entry = AsyncMock()
+    coordinator.config_entry = mock_gateway_entry()
     coordinator.write_function = WriteFunction.SINGLE
     ctx = ModbusContext(
         1,

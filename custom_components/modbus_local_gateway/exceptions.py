@@ -1,7 +1,7 @@
 """The ways a read or a write against a gateway can go wrong."""
 
 from pymodbus.exceptions import ModbusException
-from pymodbus.pdu.pdu import ModbusPDU
+from pymodbus.pdu import ModbusPdu
 
 
 class ModbusClientError(ModbusException):
@@ -28,8 +28,8 @@ class ModbusNoResponseError(ModbusClientError):
     """
 
     def __init__(
-        self, string: str, partial: dict[str, ModbusPDU] | None = None
+        self, string: str, partial: dict[str, ModbusPdu] | None = None
     ) -> None:
         """Initialize the error with what was read before the silence started."""
         super().__init__(string)
-        self.partial: dict[str, ModbusPDU] = partial if partial is not None else {}
+        self.partial: dict[str, ModbusPdu] = partial if partial is not None else {}

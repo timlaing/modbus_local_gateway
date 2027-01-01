@@ -8,18 +8,15 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
 from pymodbus.exceptions import ModbusException, ModbusIOException
-from pymodbus.pdu.bit_message import (
-    ReadCoilsResponse,
-    ReadDiscreteInputsResponse,
-    WriteSingleCoilResponse,
-)
-from pymodbus.pdu.exceptionresponse import ExceptionResponse
-from pymodbus.pdu.pdu import ModbusPDU
-from pymodbus.pdu.register_message import (
-    ReadHoldingRegistersResponse,
-    ReadInputRegistersResponse,
-    WriteMultipleRegistersResponse,
-    WriteSingleRegisterResponse,
+from pymodbus.pdu import ModbusPdu, PDUexception
+from pymodbus.pdu.data_message import (
+    PDUreadCoils,
+    PDUreadDiscreteInputs,
+    PDUreadHoldingRegisters,
+    PDUreadInputRegisters,
+    PDUwriteMultipleRegisters,
+    PDUwriteSingleCoil,
+    PDUwriteSingleRegister,
 )
 import pytest
 
@@ -53,7 +50,7 @@ from custom_components.modbus_local_gateway.tcp_client import (
 async def test_read_registers_single() -> None:
     """Test the register read function"""
 
-    response = ReadInputRegistersResponse(registers=[1])
+    response = PDUreadInputRegisters(is_request=False, dev_id=0, registers=[1])
     func = AsyncMock()
     func.return_value = response
 
@@ -74,7 +71,7 @@ async def test_read_registers_single() -> None:
 async def test_read_registers_single_invalid_response_length() -> None:
     """Test the register read function"""
 
-    response = ReadInputRegistersResponse(registers=[])
+    response = PDUreadInputRegisters(is_request=False, dev_id=0, registers=[])
     func = AsyncMock()
     func.return_value = response
 
@@ -120,11 +117,20 @@ async def test_read_registers_single_invalid_response_type() -> None:
 async def test_read_registers_multiple() -> None:
     """Test the register read function"""
 
-    resp1 = ReadInputRegistersResponse()
+    resp1 = PDUreadInputRegisters(
+        is_request=False,
+        dev_id=0,
+    )
     resp1.registers = [1, 2, 3]
-    resp2 = ReadInputRegistersResponse()
+    resp2 = PDUreadInputRegisters(
+        is_request=False,
+        dev_id=0,
+    )
     resp2.registers = [4, 5, 6]
-    resp3 = ReadInputRegistersResponse()
+    resp3 = PDUreadInputRegisters(
+        is_request=False,
+        dev_id=0,
+    )
     resp3.registers = [7, 8, 9]
     response = [resp1, resp2, resp3]
     func = AsyncMock()
@@ -162,7 +168,10 @@ async def test_write_no_registers() -> None:
     """Test successful write of a single register."""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteSingleRegisterResponse()
+        return_value=PDUwriteSingleRegister(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
 
@@ -183,11 +192,17 @@ async def test_write_single_register_success() -> None:
     """Test successful write of a single register."""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
 
@@ -217,15 +232,21 @@ async def test_write_single_register_refused_retries_with_multiple() -> None:
     """
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: True
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
     cast(Any, client).read_holding_registers = AsyncMock(
-        return_value=ReadHoldingRegistersResponse(registers=[0])
+        return_value=PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[0])
     )
 
     with patch(
@@ -260,11 +281,14 @@ async def test_write_single_register_unanswered_retries_with_multiple() -> None:
         side_effect=ModbusIOException("No response received after 5 retries")
     )
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
     cast(Any, client).read_holding_registers = AsyncMock(
-        return_value=ReadHoldingRegistersResponse(registers=[0])
+        return_value=PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[0])
     )
 
     with patch(
@@ -294,11 +318,14 @@ async def test_write_single_register_timeout_retries_with_multiple() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_register = AsyncMock(side_effect=TimeoutError)
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
     cast(Any, client).read_holding_registers = AsyncMock(
-        return_value=ReadHoldingRegistersResponse(registers=[0])
+        return_value=PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[0])
     )
 
     result = await client._custom_write_registers(
@@ -326,11 +353,14 @@ async def test_write_single_register_unanswered_but_applied() -> None:
         side_effect=ModbusIOException("No response received after 5 retries")
     )
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
     cast(Any, client).read_holding_registers = AsyncMock(
-        return_value=ReadHoldingRegistersResponse(registers=[3])
+        return_value=PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[3])
     )
 
     with patch(
@@ -359,14 +389,19 @@ async def test_write_single_register_unanswered_after_fc06_worked() -> None:
     """
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteSingleRegisterResponse(address=301, registers=[3])
+        return_value=PDUwriteSingleRegister(
+            is_request=False, dev_id=0, address=301, registers=[3]
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
     cast(Any, client).read_holding_registers = AsyncMock(
-        return_value=ReadHoldingRegistersResponse(registers=[0])
+        return_value=PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[0])
     )
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
     await client._custom_write_registers(address=301, values=[3], device_id=1)
@@ -390,7 +425,10 @@ async def test_write_single_register_unanswered_read_back_fails() -> None:
         side_effect=ModbusIOException("No response received after 5 retries")
     )
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
     cast(Any, client).read_holding_registers = AsyncMock(
@@ -415,11 +453,17 @@ async def test_write_single_register_fallback_also_fails() -> None:
     """
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: True
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: True
 
@@ -455,11 +499,17 @@ async def test_write_single_register_does_not_repeat_single_function() -> None:
     """
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: True
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: True
 
@@ -482,11 +532,17 @@ async def test_write_single_register_multiple_function() -> None:
     """A single value goes out as FC 0x10 when that function is selected."""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
 
@@ -509,7 +565,10 @@ async def test_write_single_register_single_function() -> None:
     """The default keeps a single value on FC 0x06."""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
 
@@ -533,7 +592,10 @@ async def test_write_data_passes_write_function() -> None:
     connected = PropertyMock(return_value=True)
     cast(Any, type(client)).connected = connected
     cast(Any, client)._custom_write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client)._custom_write_registers.return_value.isError = lambda: False
 
@@ -562,7 +624,10 @@ async def test_write_multiple_registers_success() -> None:
     """Test successful write of a multiple registers."""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
 
@@ -589,11 +654,17 @@ async def test_write_multiple_registers_failure() -> None:
     """Test failed write of a multiple registers."""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: True
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: True
 
@@ -623,11 +694,17 @@ async def test_write_multiple_registers_success_individual() -> None:
     """Test failed write of a multiple registers, successfully individually."""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: True
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
 
@@ -718,7 +795,7 @@ async def test_update_device_not_connected() -> None:
         connected = PropertyMock(return_value=False)
         cast(Any, type(gateway)).connected = connected
 
-        resp: dict[str, ModbusPDU] = await gateway.update_device(
+        resp: dict[str, ModbusPdu] = await gateway.update_device(
             entities=[
                 ModbusContext(
                     device_id=1,
@@ -773,7 +850,7 @@ async def test_update_device_connected_no_entities() -> None:
         connected = PropertyMock(return_value=True)
         cast(Any, type(gateway)).connected = connected
 
-        resp: dict[str, ModbusPDU] = await gateway.update_device(
+        resp: dict[str, ModbusPdu] = await gateway.update_device(
             entities=[],
             max_read_size=3,
         )
@@ -810,15 +887,17 @@ async def test_update_device_connected_success_device_single() -> None:
         gateway.lock = lock
         connected = PropertyMock(side_effect=[False, True])
         cast(Any, type(gateway)).connected = connected
-        response = ReadHoldingRegistersResponse(
+        response = PDUreadHoldingRegisters(
+            is_request=False,
+            dev_id=0,
             registers=[
                 1,
-            ]
+            ],
         )
 
         read_reg.return_value = response
 
-        resp: dict[str, ModbusPDU] = await gateway.update_device(
+        resp: dict[str, ModbusPdu] = await gateway.update_device(
             entities=[
                 ModbusContext(
                     device_id=1,
@@ -865,15 +944,17 @@ async def test_update_device_connected_success_device_multiple() -> None:
         gateway.lock = lock
         connected = PropertyMock(side_effect=[False, True])
         cast(Any, type(gateway)).connected = connected
-        response = ReadInputRegistersResponse(
+        response = PDUreadInputRegisters(
+            is_request=False,
+            dev_id=0,
             registers=[
                 1,
-            ]
+            ],
         )
 
         read_reg.return_value = response
 
-        resp: dict[str, ModbusPDU] = await gateway.update_device(
+        resp: dict[str, ModbusPdu] = await gateway.update_device(
             entities=[
                 ModbusContext(
                     device_id=1,
@@ -945,7 +1026,7 @@ async def test_update_device_connected_failed_device_single() -> None:
 
         read_reg.side_effect = ModbusClientError(string="test")
 
-        resp: dict[str, ModbusPDU] = await gateway.update_device(
+        resp: dict[str, ModbusPdu] = await gateway.update_device(
             entities=[
                 ModbusContext(
                     device_id=1,
@@ -994,10 +1075,12 @@ async def test_update_device_connected_failed_device_multiple() -> None:
         gateway.lock = lock
         connected = PropertyMock(side_effect=[False, True])
         cast(Any, type(gateway)).connected = connected
-        response = ReadInputRegistersResponse(
+        response = PDUreadInputRegisters(
+            is_request=False,
+            dev_id=0,
             registers=[
                 3,
-            ]
+            ],
         )
 
         read_reg.side_effect = [
@@ -1006,7 +1089,7 @@ async def test_update_device_connected_failed_device_multiple() -> None:
             response,
         ]
 
-        resp: dict[str, ModbusPDU] = await gateway.update_device(
+        resp: dict[str, ModbusPdu] = await gateway.update_device(
             entities=[
                 ModbusContext(
                     device_id=1,
@@ -1079,10 +1162,10 @@ async def test_update_device_connected_success_all_types() -> None:
         cast(Any, type(gateway)).connected = connected
 
         responses = [
-            ReadHoldingRegistersResponse(registers=[1]),
-            ReadInputRegistersResponse(registers=[2]),
-            ReadCoilsResponse(bits=[True]),
-            ReadDiscreteInputsResponse(bits=[False]),
+            PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[1]),
+            PDUreadInputRegisters(is_request=False, dev_id=0, registers=[2]),
+            PDUreadCoils(is_request=False, dev_id=0, bits=[True]),
+            PDUreadDiscreteInputs(is_request=False, dev_id=0, bits=[False]),
         ]
         read_reg.side_effect = responses
 
@@ -1142,7 +1225,10 @@ async def test_write_data_holding_registers_success() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
 
@@ -1167,7 +1253,7 @@ async def test_write_data_holding_registers_success() -> None:
             "custom_components.modbus_local_gateway.tcp_client._LOGGER"
         ) as mock_logger,
     ):
-        result: ModbusPDU | None = await client.write_data(entity, value=789)
+        result: ModbusPdu | None = await client.write_data(entity, value=789)
         cast(Any, client).write_registers.assert_called_once_with(
             address=1,
             values=[123, 456],
@@ -1188,12 +1274,18 @@ async def test_write_data_holding_registers_error_raises() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: True
     # Both write functions are refused, so the FC 0x10 fallback fails too
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: True
 
@@ -1222,7 +1314,12 @@ async def test_write_data_coil_error_raises() -> None:
     """An error response to a coil write must not be reported as success."""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
-    cast(Any, client).write_coil = AsyncMock(return_value=WriteSingleCoilResponse())
+    cast(Any, client).write_coil = AsyncMock(
+        return_value=PDUwriteSingleCoil(
+            is_request=False,
+            dev_id=0,
+        )
+    )
     cast(Any, client).write_coil.return_value.isError = lambda: True
 
     entity = ModbusContext(
@@ -1249,7 +1346,12 @@ async def test_write_data_coils_success() -> None:
     """Test successful write to coils."""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
-    cast(Any, client).write_coil = AsyncMock(return_value=WriteSingleCoilResponse())
+    cast(Any, client).write_coil = AsyncMock(
+        return_value=PDUwriteSingleCoil(
+            is_request=False,
+            dev_id=0,
+        )
+    )
     cast(Any, client).write_coil.return_value.isError = lambda: False
 
     entity = ModbusContext(
@@ -1308,7 +1410,7 @@ async def test_write_data_failed_connection() -> None:
             "custom_components.modbus_local_gateway.tcp_client._LOGGER"
         ) as mock_logger,
     ):
-        result: ModbusPDU | None = await client.write_data(entity, value=123)
+        result: ModbusPdu | None = await client.write_data(entity, value=123)
         cast(Any, client).connect.assert_called_once()
         mock_logger.info.assert_called_with("Gateway %s is not reachable", client)
         mock_logger.warning.assert_not_called()
@@ -1417,7 +1519,10 @@ async def test_write_data_bitfield_read_modify_write() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteSingleRegisterResponse()
+        return_value=PDUwriteSingleRegister(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
 
@@ -1429,7 +1534,9 @@ async def test_write_data_bitfield_read_modify_write() -> None:
             AsyncModbusTcpClientGateway,
             "read_data",
             AsyncMock(
-                return_value=ReadHoldingRegistersResponse(registers=[0b0000_0011])
+                return_value=PDUreadHoldingRegisters(
+                    is_request=False, dev_id=0, registers=[0b0000_0011]
+                )
             ),
         ),
     ):
@@ -1450,7 +1557,10 @@ async def test_write_data_bitfield_read_failure_aborts_write() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteSingleRegisterResponse()
+        return_value=PDUwriteSingleRegister(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
     entity = _bitfield_entity()
@@ -1474,10 +1584,13 @@ async def test_write_data_bitfield_error_response_aborts_write() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteSingleRegisterResponse()
+        return_value=PDUwriteSingleRegister(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
-    error_response = ReadHoldingRegistersResponse(registers=[0])
+    error_response = PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[0])
     cast(Any, error_response).isError = lambda: True
 
     entity = _bitfield_entity()
@@ -1503,7 +1616,10 @@ async def test_write_data_non_bitfield_does_not_read_first() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteSingleRegisterResponse()
+        return_value=PDUwriteSingleRegister(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
 
@@ -1542,7 +1658,10 @@ async def test_write_data_bitfield_with_write_with_rewrites_pair() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
 
@@ -1570,8 +1689,10 @@ async def test_write_data_bitfield_with_write_with_rewrites_pair() -> None:
             AsyncModbusTcpClientGateway,
             "read_data",
             AsyncMock(
-                return_value=ReadHoldingRegistersResponse(
-                    registers=[0b0000_0000_0000_0000, 0b0000_0111_1100_0000]
+                return_value=PDUreadHoldingRegisters(
+                    is_request=False,
+                    dev_id=0,
+                    registers=[0b0000_0000_0000_0000, 0b0000_0111_1100_0000],
                 )
             ),
         ) as read_data,
@@ -1594,7 +1715,10 @@ async def test_write_data_with_write_with_whole_register() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
 
@@ -1606,7 +1730,9 @@ async def test_write_data_with_write_with_whole_register() -> None:
             AsyncModbusTcpClientGateway,
             "read_data",
             AsyncMock(
-                return_value=ReadHoldingRegistersResponse(registers=[0x000F, 0x07C0])
+                return_value=PDUreadHoldingRegisters(
+                    is_request=False, dev_id=0, registers=[0x000F, 0x07C0]
+                )
             ),
         ),
     ):
@@ -1643,7 +1769,10 @@ async def test_write_data_with_write_with_incorrect_register_count() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
     entity = ModbusContext(
@@ -1665,7 +1794,9 @@ async def test_write_data_with_write_with_incorrect_register_count() -> None:
             AsyncModbusTcpClientGateway,
             "read_data",
             AsyncMock(
-                return_value=ReadHoldingRegistersResponse(registers=[0, 0, 0, 0])
+                return_value=PDUreadHoldingRegisters(
+                    is_request=False, dev_id=0, registers=[0, 0, 0, 0]
+                )
             ),
         ),
         patch.object(Conversion, "convert_to_registers", return_value=[123]),
@@ -1689,7 +1820,10 @@ async def test_write_data_with_write_with_refusal_is_not_split() -> None:
     """
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
-    error_response = WriteMultipleRegistersResponse()
+    error_response = PDUwriteMultipleRegisters(
+        is_request=False,
+        dev_id=0,
+    )
     cast(Any, error_response).isError = lambda: True
     write_registers = AsyncMock(return_value=error_response)
     cast(Any, client).write_registers = write_registers
@@ -1712,7 +1846,11 @@ async def test_write_data_with_write_with_refusal_is_not_split() -> None:
         patch.object(
             AsyncModbusTcpClientGateway,
             "read_data",
-            AsyncMock(return_value=ReadHoldingRegistersResponse(registers=[4, 8])),
+            AsyncMock(
+                return_value=PDUreadHoldingRegisters(
+                    is_request=False, dev_id=0, registers=[4, 8]
+                )
+            ),
         ),
         pytest.raises(ModbusClientError, match="Error writing data to pair"),
     ):
@@ -1762,7 +1900,9 @@ async def test_read_composite_contiguous_is_one_request() -> None:
     """Adjacent composite fields are read in a single request"""
     client = AsyncModbusTcpClientGateway(host="127.0.0.1")
     read = AsyncMock(
-        return_value=ReadHoldingRegistersResponse(registers=[2026, 9, 22, 16, 30, 5])
+        return_value=PDUreadHoldingRegisters(
+            is_request=False, dev_id=0, registers=[2026, 9, 22, 16, 30, 5]
+        )
     )
 
     response = await client._read_composite_runs(_composite_entity(), read, 64, {})
@@ -1779,8 +1919,10 @@ async def test_read_composite_gapped_runs_are_stitched() -> None:
     client = AsyncModbusTcpClientGateway(host="127.0.0.1")
     read = AsyncMock(
         side_effect=[
-            ReadHoldingRegistersResponse(registers=[2026, 9, 22]),
-            ReadHoldingRegistersResponse(registers=[16, 30, 5]),
+            PDUreadHoldingRegisters(
+                is_request=False, dev_id=0, registers=[2026, 9, 22]
+            ),
+            PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[16, 30, 5]),
         ]
     )
 
@@ -1813,7 +1955,11 @@ async def test_read_composite_gapped_runs_are_stitched() -> None:
 async def test_read_composite_input_register_response_type() -> None:
     """An input register composite reads with the input response type"""
     client = AsyncModbusTcpClientGateway(host="127.0.0.1")
-    read = AsyncMock(return_value=ReadInputRegistersResponse(registers=[2026, 9, 22]))
+    read = AsyncMock(
+        return_value=PDUreadInputRegisters(
+            is_request=False, dev_id=0, registers=[2026, 9, 22]
+        )
+    )
 
     response = await client._read_composite_runs(
         _composite_entity(
@@ -1825,7 +1971,7 @@ async def test_read_composite_input_register_response_type() -> None:
         {},
     )
 
-    assert isinstance(response, ReadInputRegistersResponse)
+    assert isinstance(response, PDUreadInputRegisters)
     assert list(response.registers) == [2026, 9, 22]
 
 
@@ -1833,7 +1979,7 @@ async def test_read_composite_input_register_response_type() -> None:
 async def test_read_composite_run_error_raises() -> None:
     """An error response for one run must not be reported as a value"""
     client = AsyncModbusTcpClientGateway(host="127.0.0.1")
-    error_response = ReadHoldingRegistersResponse(registers=[0])
+    error_response = PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[0])
     cast(Any, error_response).isError = lambda: True
     read = AsyncMock(return_value=error_response)
     entity = _composite_entity()
@@ -1862,7 +2008,11 @@ async def test_process_entity_reads_composite() -> None:
     with patch.object(
         AsyncModbusTcpClientGateway,
         "read_data",
-        AsyncMock(return_value=ReadHoldingRegistersResponse(registers=[2026, 9, 22])),
+        AsyncMock(
+            return_value=PDUreadHoldingRegisters(
+                is_request=False, dev_id=0, registers=[2026, 9, 22]
+            )
+        ),
     ):
         answered: bool = await client._process_entity(
             _composite_entity(fields=(("year", 45), ("month", 46), ("day", 47))),
@@ -1880,7 +2030,7 @@ async def test_process_entity_composite_read_error() -> None:
     """A composite whose run read fails is not stored as data"""
     client = AsyncModbusTcpClientGateway(host="localhost")
     data: dict[str, Any] = {}
-    error_response = ReadHoldingRegistersResponse(registers=[])
+    error_response = PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[])
     cast(Any, error_response).isError = lambda: True
 
     with (
@@ -1911,7 +2061,10 @@ async def test_write_composite_contiguous_is_one_request() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
 
@@ -1933,7 +2086,10 @@ async def test_write_composite_write_offset_only_on_the_way_out() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
 
@@ -1958,7 +2114,10 @@ async def test_write_composite_single_write_function_is_one_request_per_register
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
     cast(Any, client).write_registers = AsyncMock()
@@ -1990,7 +2149,10 @@ async def test_write_composite_single_write_function_gapped_runs() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
     cast(Any, client).write_registers = AsyncMock()
@@ -2033,12 +2195,12 @@ async def test_write_composite_single_write_function_error_response_aborts_write
     """
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
-    ok_response = ExceptionResponse(0x01, 0x01)
+    ok_response = PDUexception(dev_id=0, function_code=0x01, exception_code=0x01)
     cast(Any, ok_response).isError = lambda: False
-    error_response = ExceptionResponse(0x01, 0x01)
+    error_response = PDUexception(dev_id=0, function_code=0x01, exception_code=0x01)
     cast(Any, error_response).isError = lambda: True
 
-    def _answer(address: int, **_: Any) -> ModbusPDU:
+    def _answer(address: int, **_: Any) -> ModbusPdu:
         return error_response if address == failed_address else ok_response
 
     cast(Any, client).write_register = AsyncMock(side_effect=_answer)
@@ -2069,7 +2231,10 @@ async def test_write_composite_single_write_function_honoured_for_one_register()
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_register.return_value.isError = lambda: False
     cast(Any, client).write_registers = AsyncMock()
@@ -2098,7 +2263,10 @@ async def test_write_composite_multiple_write_function_honoured_for_one_register
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
     cast(Any, client).write_register = AsyncMock()
@@ -2132,7 +2300,10 @@ async def test_write_composite_gapped_runs() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
     cast(Any, client).write_registers.return_value.isError = lambda: False
 
@@ -2171,7 +2342,10 @@ async def test_write_composite_error_response_aborts_write() -> None:
     """An error response for a run must not be reported as a successful write"""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
-    error_response = WriteMultipleRegistersResponse()
+    error_response = PDUwriteMultipleRegisters(
+        is_request=False,
+        dev_id=0,
+    )
     cast(Any, error_response).isError = lambda: True
     # Both write functions are refused, so the FC 0x10 fallback fails too
     cast(Any, client).write_registers = AsyncMock(return_value=error_response)
@@ -2195,7 +2369,10 @@ async def test_write_composite_input_register_is_refused() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
     entity = _composite_entity(
@@ -2250,11 +2427,16 @@ async def test_write_composite_bit_fields_keep_other_bits() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     read_holding = AsyncMock(
-        return_value=ReadHoldingRegistersResponse(registers=[0xC900])
+        return_value=PDUreadHoldingRegisters(
+            is_request=False, dev_id=0, registers=[0xC900]
+        )
     )
     cast(Any, client).read_holding_registers = read_holding
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteSingleRegisterResponse()
+        return_value=PDUwriteSingleRegister(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
     with patch.object(
@@ -2282,7 +2464,10 @@ async def test_write_composite_bit_fields_need_no_read_when_none() -> None:
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).read_holding_registers = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
     with patch.object(
@@ -2300,11 +2485,17 @@ async def test_write_composite_bit_field_read_failure_aborts() -> None:
     """A failed merge read must not write onto a guess"""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
-    error_response = WriteMultipleRegistersResponse()
+    error_response = PDUwriteMultipleRegisters(
+        is_request=False,
+        dev_id=0,
+    )
     cast(Any, error_response).isError = lambda: True
     cast(Any, client).read_holding_registers = AsyncMock(return_value=error_response)
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
     entity = _packed_composite_entity()
@@ -2326,11 +2517,16 @@ async def test_write_composite_bit_fields_span_read_once() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     read_holding = AsyncMock(
-        return_value=ReadHoldingRegistersResponse(registers=[0xC900, 0xC700])
+        return_value=PDUreadHoldingRegisters(
+            is_request=False, dev_id=0, registers=[0xC900, 0xC700]
+        )
     )
     cast(Any, client).read_holding_registers = read_holding
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
     entity = ModbusContext(
@@ -2370,11 +2566,16 @@ async def test_write_composite_write_with_rewrites_pair_together() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
     read_holding = AsyncMock(
-        return_value=ReadHoldingRegistersResponse(registers=[0x1100, 0x1300])
+        return_value=PDUreadHoldingRegisters(
+            is_request=False, dev_id=0, registers=[0x1100, 0x1300]
+        )
     )
     cast(Any, client).read_holding_registers = read_holding
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
     entity = ModbusContext(
@@ -2420,7 +2621,10 @@ async def test_write_composite_input_register_bit_fields_refused() -> None:
     cast(Any, client).connect = AsyncMock()
     cast(Any, client).read_holding_registers = AsyncMock()
     cast(Any, client).write_registers = AsyncMock(
-        return_value=WriteMultipleRegistersResponse()
+        return_value=PDUwriteMultipleRegisters(
+            is_request=False,
+            dev_id=0,
+        )
     )
 
     entity = _packed_composite_entity(data_type=ModbusDataType.INPUT_REGISTER)
@@ -2447,7 +2651,11 @@ async def test_update_device_coalesces_composite_and_bit_fields() -> None:
     """
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
-    read_data = AsyncMock(return_value=ReadHoldingRegistersResponse(registers=[0xC900]))
+    read_data = AsyncMock(
+        return_value=PDUreadHoldingRegisters(
+            is_request=False, dev_id=0, registers=[0xC900]
+        )
+    )
     with (
         patch.object(
             AsyncModbusTcpClientGateway,
@@ -2506,8 +2714,8 @@ async def test_update_device_does_not_reuse_across_data_types() -> None:
     cast(Any, client).connect = AsyncMock()
     read_data = AsyncMock(
         side_effect=[
-            ReadHoldingRegistersResponse(registers=[1]),
-            ReadInputRegistersResponse(registers=[2]),
+            PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[1]),
+            PDUreadInputRegisters(is_request=False, dev_id=0, registers=[2]),
         ]
     )
     with (
@@ -2560,10 +2768,13 @@ async def test_update_device_does_not_reuse_a_failed_read() -> None:
     """A read that failed is not remembered, so the next entity asks again"""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock()
-    error_response = ReadHoldingRegistersResponse(registers=[1])
+    error_response = PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[1])
     cast(Any, error_response).isError = lambda: True
     read_data = AsyncMock(
-        side_effect=[error_response, ReadHoldingRegistersResponse(registers=[7])]
+        side_effect=[
+            error_response,
+            PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[7]),
+        ]
     )
 
     def _context(key: str) -> ModbusContext:
@@ -2603,12 +2814,12 @@ async def test_update_device_reuses_only_within_one_cycle() -> None:
     cast(Any, client).connect = AsyncMock()
     read_data = AsyncMock(
         side_effect=[
-            ReadHoldingRegistersResponse(registers=[1]),
-            ReadHoldingRegistersResponse(registers=[2]),
+            PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[1]),
+            PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[2]),
         ]
     )
     cast(Any, client).write_register = AsyncMock(
-        return_value=WriteSingleRegisterResponse(address=1)
+        return_value=PDUwriteSingleRegister(is_request=False, dev_id=0, address=1)
     )
     entity = ModbusContext(
         device_id=1,
@@ -2669,13 +2880,13 @@ async def test_update_device_serialises_concurrent_polls() -> None:
     active = 0
     high_water = 0
 
-    async def _slow_read(*args: Any, **kwargs: Any) -> ModbusPDU:
+    async def _slow_read(*args: Any, **kwargs: Any) -> ModbusPdu:
         nonlocal active, high_water
         active += 1
         high_water = max(high_water, active)
         await asyncio.sleep(0.01)
         active -= 1
-        return ReadHoldingRegistersResponse(registers=[7])
+        return PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[7])
 
     with (
         patch.object(
@@ -2752,9 +2963,15 @@ async def test_a_device_that_stops_answering_ends_the_poll_early() -> None:
     """One timeout sequence per poll, not one per entity still to be read."""
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock(return_value=True)
-    first = ReadHoldingRegistersResponse(registers=[7])
-    second = ReadHoldingRegistersResponse(registers=[9])
-    read_data = AsyncMock(side_effect=[first, ModbusIOException("No response"), second])
+    first = PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[7])
+    second = PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[9])
+    read_data = AsyncMock(
+        side_effect=[
+            first,
+            ModbusIOException("No response"),
+            second,
+        ]
+    )
     entities = [
         _single_holding_entity("first", register_address=1),
         _single_holding_entity("second", register_address=2),
@@ -2788,7 +3005,7 @@ async def test_a_silent_device_keeps_polling_the_rest_of_the_gateway() -> None:
     read_data = AsyncMock(
         side_effect=[
             ModbusIOException("No response"),
-            ReadHoldingRegistersResponse(registers=[3]),
+            PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[3]),
         ]
     )
     silent = [_single_holding_entity("quiet", device_id=1)]
@@ -2817,7 +3034,7 @@ async def test_a_silent_device_keeps_polling_the_rest_of_the_gateway() -> None:
 async def test_a_short_coil_response_is_rejected() -> None:
     """Fewer bits than asked for is an answer to another request"""
     client = AsyncModbusTcpClientGateway(host="localhost")
-    func = AsyncMock(return_value=ReadCoilsResponse(bits=[]))
+    func = AsyncMock(return_value=PDUreadCoils(is_request=False, dev_id=0, bits=[]))
 
     assert (
         await client.read_data(
@@ -2831,7 +3048,9 @@ async def test_a_short_coil_response_is_rejected() -> None:
 async def test_a_coil_response_of_whole_bytes_is_accepted() -> None:
     """A coil response may be longer than the request, pymodbus pads to bytes"""
     client = AsyncModbusTcpClientGateway(host="localhost")
-    func = AsyncMock(return_value=ReadCoilsResponse(bits=[True, False]))
+    func = AsyncMock(
+        return_value=PDUreadCoils(is_request=False, dev_id=0, bits=[True, False])
+    )
 
     assert (
         await client.read_data(
@@ -2878,7 +3097,9 @@ async def test_the_next_poll_renews_the_connection_after_a_desync() -> None:
     cast(Any, client).close = close
     cast(Any, client)._needs_reconnect = True
     cast(Any, client.ctx).mismatched_frames = 2
-    read_data = AsyncMock(return_value=ReadHoldingRegistersResponse(registers=[7]))
+    read_data = AsyncMock(
+        return_value=PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[7])
+    )
 
     with (
         patch.object(
@@ -2903,7 +3124,9 @@ async def test_a_matched_read_clears_the_desync() -> None:
     client = AsyncModbusTcpClientGateway(host="localhost")
     cast(Any, client).connect = AsyncMock(return_value=True)
     cast(Any, client.ctx).mismatched_frames = 1
-    read_data = AsyncMock(return_value=ReadHoldingRegistersResponse(registers=[7]))
+    read_data = AsyncMock(
+        return_value=PDUreadHoldingRegisters(is_request=False, dev_id=0, registers=[7])
+    )
 
     with (
         patch.object(
@@ -2923,7 +3146,9 @@ async def test_a_matched_read_clears_the_desync() -> None:
 async def test_a_coil_response_for_more_bits_than_requested_is_rejected() -> None:
     """An answer to a larger request is not this request's answer"""
     client = AsyncModbusTcpClientGateway(host="localhost")
-    func = AsyncMock(return_value=ReadCoilsResponse(bits=[True] * 16))
+    func = AsyncMock(
+        return_value=PDUreadCoils(is_request=False, dev_id=0, bits=[True] * 16)
+    )
 
     assert (
         await client.read_data(
@@ -2937,7 +3162,9 @@ async def test_a_coil_response_for_more_bits_than_requested_is_rejected() -> Non
 async def test_a_coil_response_of_whole_bytes_is_accepted_at_the_upper_bound() -> None:
     """Padding the last byte is the only slack a coil response is allowed"""
     client = AsyncModbusTcpClientGateway(host="localhost")
-    func = AsyncMock(return_value=ReadCoilsResponse(bits=[True] * 8))
+    func = AsyncMock(
+        return_value=PDUreadCoils(is_request=False, dev_id=0, bits=[True] * 8)
+    )
 
     assert (
         await client.read_data(

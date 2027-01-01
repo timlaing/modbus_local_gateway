@@ -36,6 +36,7 @@ async def test_setup_entry(hass: HomeAssistant) -> None:
     entry = mock_gateway_entry(host="127.0.0.1", port=1234, filename="test.yaml")
     callback = MagicMock()
     coordinator = AsyncMock()
+    coordinator.config_entry = entry
     gw_dev = MagicMock()
     type(coordinator).gateway_device = PropertyMock(return_value=gw_dev)
     identifiers = PropertyMock()
@@ -232,7 +233,7 @@ async def test_async_turn_on_coil() -> None:
     """Test turning on a switch with COIL data type."""
     coordinator = MagicMock(spec=ModbusCoordinator)
     coordinator.client = AsyncMock()
-    coordinator.config_entry = AsyncMock()
+    coordinator.config_entry = mock_gateway_entry()
     coordinator.write_function = WriteFunction.SINGLE
     ctx = ModbusContext(
         1,
@@ -261,7 +262,7 @@ async def test_async_turn_on_holding_register() -> None:
     """Test turning on a switch with HOLDING_REGISTER data type."""
     coordinator = MagicMock(spec=ModbusCoordinator)
     coordinator.client = AsyncMock()
-    coordinator.config_entry = AsyncMock()
+    coordinator.config_entry = mock_gateway_entry()
     coordinator.write_function = WriteFunction.SINGLE
 
     ctx = ModbusContext(
@@ -291,7 +292,7 @@ async def test_async_turn_on_invalid_data_type() -> None:
     """Test turning on a switch with an invalid data type."""
     coordinator = MagicMock(spec=ModbusCoordinator)
     coordinator.client = AsyncMock()
-    coordinator.config_entry = AsyncMock()
+    coordinator.config_entry = mock_gateway_entry()
     coordinator.write_function = WriteFunction.SINGLE
 
     ctx = ModbusContext(
@@ -318,7 +319,7 @@ async def test_async_turn_off_coil() -> None:
     """Test turning off a switch with COIL data type."""
     coordinator = MagicMock(spec=ModbusCoordinator)
     coordinator.client = AsyncMock()
-    coordinator.config_entry = AsyncMock()
+    coordinator.config_entry = mock_gateway_entry()
     coordinator.write_function = WriteFunction.SINGLE
 
     ctx = ModbusContext(
@@ -348,7 +349,7 @@ async def test_async_turn_off_holding_register() -> None:
     """Test turning off a switch with HOLDING_REGISTER data type."""
     coordinator = MagicMock(spec=ModbusCoordinator)
     coordinator.client = AsyncMock()
-    coordinator.config_entry = AsyncMock()
+    coordinator.config_entry = mock_gateway_entry()
     coordinator.write_function = WriteFunction.SINGLE
 
     ctx = ModbusContext(
@@ -378,7 +379,7 @@ async def test_async_turn_off_invalid_data_type() -> None:
     """Test turning off a switch with an invalid data type."""
     coordinator = MagicMock(spec=ModbusCoordinator)
     coordinator.client = AsyncMock()
-    coordinator.config_entry = AsyncMock()
+    coordinator.config_entry = mock_gateway_entry()
     coordinator.write_function = WriteFunction.SINGLE
 
     ctx = ModbusContext(
