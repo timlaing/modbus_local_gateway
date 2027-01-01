@@ -109,21 +109,23 @@ class MyTransactionManager(TransactionManager):
             if not used_len or not frame:
                 return
             offset += used_len
+            mismatched = (
+                self.request_dev_id
+                and dev_id != self.request_dev_id
+                or self.request_transaction_id
+                and tid
+                and tid != self.request_transaction_id
+            )
+            if mismatched:
+                self.mismatched_frames += 1
+                continue
             # Same check as FramerBase.handleFrame, without consuming the frame.
             pdu_class = DefinePDU.lookupPduClass(frame)
             if not pdu_class or len(frame) != pdu_class.calculatePduSize(
                 self.framer.is_request, frame
             ):
                 return
-            if (
-                self.request_dev_id
-                and dev_id != self.request_dev_id
-                or self.request_transaction_id
-                and tid
-                and tid != self.request_transaction_id
-            ):
-                self.mismatched_frames += 1
-            elif answered:
+            if answered:
                 self.unsolicited_frames += 1
             else:
                 answered = True

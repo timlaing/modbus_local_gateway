@@ -122,6 +122,20 @@ async def test_callback_data_counts_a_frame_for_another_request() -> None:
 
 
 @pytest.mark.asyncio
+async def test_callback_data_counts_mismatched_frame_with_invalid_pdu() -> None:
+    """A mismatched frame is counted even when its PDU cannot be validated"""
+    client = AsyncModbusTcpClientGateway(host="localhost")
+    ctx = cast(MyTransactionManager, client.ctx)
+    ctx.request_dev_id = 1
+    ctx.request_transaction_id = 5
+
+    ctx.callback_data(_socket_frame(tid=4, fc=99, payload=b"\x01"))
+
+    assert ctx.mismatched_frames == 1
+    assert ctx.desynced
+
+
+@pytest.mark.asyncio
 async def test_callback_data_counts_a_frame_nobody_waited_for() -> None:
     """An answer with no request in flight marks the gateway desynced"""
     client = AsyncModbusTcpClientGateway(host="localhost")
